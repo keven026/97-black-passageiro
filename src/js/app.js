@@ -5,9 +5,9 @@
   document.title = B.name + ' Passageiro';
   document.querySelectorAll('[data-brand]').forEach(el => el.textContent = B[el.dataset.brand]);
   $('hello').innerHTML = 'Olá, <b></b>!'; $('hello').querySelector('b').textContent = B.userName;
-  const rec = $('recents');
-  B.recents.forEach(r => { const b = document.createElement('button'); b.dataset.dest = r;
-    b.innerHTML = '<span data-icon="clock"></span><span></span><i data-icon="chev"></i>'; b.children[1].textContent = r; rec.appendChild(b); });
+  /* Destinos recentes demonstrativos não são exibidos: histórico real só existirá com conta autenticada,
+     que ainda não foi implementada nesta versão. */
+  $('recents').hidden = true;
   renderIcons();
 
   const toast = $('toast'); let tt;

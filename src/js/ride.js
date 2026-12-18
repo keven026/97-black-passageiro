@@ -41,14 +41,11 @@
     home: store.get('home2', null), work: store.get('work2', null), favs: store.get('favs2', []),
     recents: []
   };
-  /* Endereços de demonstração antigos (id "seed:") não são histórico do usuário: saem dos recentes salvos
-     e nunca aparecem como resultado de busca. Favoritos, Casa e Trabalho não são alterados. */
+  /* Endereços de demonstração antigos (id "seed:") nunca aparecem como resultado de busca. */
   const isSeed = p => !!p && String(p.id || '').indexOf('seed:') === 0;
-  (function(){
-    const saved = store.get('recents2', null);
-    st.recents = Array.isArray(saved) ? saved.filter(p => p && p.id && !isSeed(p)) : [];
-    if(Array.isArray(saved) && st.recents.length !== saved.length) store.set('recents2', st.recents);
-  })();
+  /* Sem autenticação funcional nesta versão, não há histórico de endereços: registros antigos do
+     armazenamento local ("recents2") não são lidos nem exibidos, e nada novo é gravado. Os dados salvos
+     não são apagados. Favoritos, Casa e Trabalho continuam funcionando normalmente. */
   /* Comparação tolerante de nomes: ignora acentos, espaços, pontuação e o sufixo da cidade
      ("Shopping PátioMix Teixeira de Freitas" = "Shopping Pátio Mix") */
   const SUFFIX = [['brasil'], ['ba'], ['bahia'], ['teixeira', 'de', 'freitas']];
@@ -229,10 +226,7 @@
     resolving = false;
   }
 
-  function addRecent(p){
-    st.recents = [p].concat(st.recents.filter(r => r.id !== p.id && !sameName(r.name, p.name) && !isSeed(r))).slice(0, 8);
-    store.set('recents2', st.recents);
-  }
+  function addRecent(p){ /* histórico desativado enquanto não houver usuário autenticado */ }
   function finish(){
     if(!hasXY(st.origin)){
       if(cur !== 'buscar') go('buscar');
