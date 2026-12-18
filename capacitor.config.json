@@ -1,0 +1,7 @@
+{
+  "appId": "br.com.black97.passageiro",
+  "appName": "97 BLACK",
+  "webDir": "www",
+  "backgroundColor": "#000000",
+  "android": { "backgroundColor": "#000000" }
+}

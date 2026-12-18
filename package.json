@@ -1,0 +1,19 @@
+{
+  "name": "97-black-passageiro",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "start": "npx serve . -l 3000",
+    "build": "node scripts/build.js",
+    "android:add": "npx cap add android",
+    "android:sync": "npm run build && npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.0",
+    "@capacitor/core": "^6.1.0",
+    "@capacitor/geolocation": "^6.0.0"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.0"
+  }
+}

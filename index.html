@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#000000">
+<title>97 BLACK Passageiro</title>
+<meta name="claude:search" content="Tela inicial de um aplicativo de transporte particular, 97 BLACK Passageiro, em preto e azul neon. Mostra saudação, mapa escuro com carros próximos, cupom, busca de destino, destinos recentes, banner promocional, cartões de vantagens e navegação inferior. Parecido com Uber e 99. Ao tocar em Para onde vamos? abre a pesquisa de endereço, depois o mapa com trajeto, categorias de moto e carro, pagamento e botão de solicitar.">
+<link rel="stylesheet" href="src/css/tokens.css">
+<link rel="stylesheet" href="src/css/main.css">
+<link rel="stylesheet" href="src/vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="src/css/ride.css">
+<link rel="stylesheet" href="src/css/map.css">
+</head>
+<body>
+<div class="app">
+<div class="scroll">
+  <header class="head">
+    <button class="avatar fill" data-icon="user" data-action="conta" aria-label="Minha conta"><i class="online"></i></button>
+    <p class="hello" id="hello"></p>
+    <div class="logo" aria-label="97 BLACK Passageiro">
+      <svg class="swoosh" viewBox="0 0 240 40" aria-hidden="true"><path d="M4 38C50 34 66 6 122 6s70 26 114 32"/></svg>
+      <div class="mark"><span class="n" data-brand="logoNumber"></span><span class="b" data-brand="logoWord"></span></div>
+      <div class="sub" data-brand="subtitle"></div>
+    </div>
+    <button class="scan" data-icon="scan" data-action="scan" aria-label="Ler QR code"></button>
+  </header>
+
+  <section class="map" id="map" aria-label="Mapa">
+    <svg id="mapsvg" aria-hidden="true"></svg>
+    <div id="cars"></div>
+    <div class="me" id="me"></div>
+    <div class="dest" id="destpin" hidden></div>
+    <button class="locate" data-icon="target" data-action="locate" aria-label="Usar minha localização"></button>
+  </section>
+
+  <button class="coupon" data-action="cupom">
+    <span class="fill ic" data-icon="tag"></span>
+    <span class="ct"><strong data-brand="couponTitle"></strong><small data-brand="couponInfo"></small></span>
+    <i data-icon="chev"></i>
+  </button>
+
+  <label class="search"><span data-icon="search"></span>
+    <input id="busca" type="search" placeholder="Para onde vamos?" enterkeyhint="search" autocomplete="off"></label>
+
+  <section class="recents" id="recents" aria-label="Destinos recentes"></section>
+
+  <section class="banner">
+    <div class="bt">
+      <div class="mark"><span class="n" data-brand="logoNumber"></span><span class="b" data-brand="logoWord"></span></div>
+      <h2 data-brand="tagline"></h2>
+      <p data-brand="bannerText"></p>
+      <button class="cup" data-action="copiar">Use o cupom: <span data-brand="coupon"></span></button>
+    </div>
+    <img class="car" src="src/assets/images/sedan-black.webp" alt="Sedan preto de luxo com faróis azuis" width="864" height="564">
+  </section>
+
+  <h2 class="vt"><span>Vantagens na sua corrida</span><button data-icon="chev" data-action="vantagens" aria-label="Ver vantagens"></button></h2>
+  <section class="adv">
+    <button class="fill" data-adv="Viagem segura: motoristas verificados e corrida compartilhável."><span data-icon="shield"></span>Viagem Segura</button>
+    <button class="fill" data-adv="Chegada rápida: o motorista mais próximo vai até você."><span data-icon="bolt"></span>Chegada Rápida</button>
+    <button data-adv="Suporte 24h: ajuda a qualquer hora, direto no app."><span data-icon="headset"></span>Suporte 24h</button>
+  </section>
+
+</div>
+  <nav class="nav" aria-label="Navegação">
+    <button class="on" data-icon="home" data-tab="inicio"><span>Início</span></button>
+    <button data-icon="car" data-tab="viagens"><span>Minhas Viagens</span></button>
+    <button data-icon="gift" data-tab="promocoes"><span>Promoções</span></button>
+    <button class="fill" data-icon="user" data-tab="conta"><span>Minha Conta</span></button>
+  </nav>
+
+  <!-- ETAPA 1: pesquisa de destino -->
+  <section class="scr" id="scr-search" hidden aria-label="Pesquisar destino">
+    <header class="sx-top"><button class="rbtn" id="sx-back" data-i="back" aria-label="Voltar"></button><h1>Para onde vamos?</h1></header>
+    <p class="sx-mode" id="sx-mode" hidden></p>
+    <div class="sx-gps" id="sx-gps" hidden><span id="sx-gps-t"></span><button id="sx-gps-b">Ativar</button></div>
+    <div class="sx-fields">
+      <div class="fld"><span class="lead"><i class="dot"></i></span><input id="f-origin" type="text" placeholder="Local de partida" autocomplete="off" enterkeyhint="search" aria-label="Local de partida"><button class="clr" data-clear="origin" data-i="x" aria-label="Limpar partida" hidden></button></div>
+      <div class="fld" id="fld-stop" hidden><span class="lead"><i class="sq"></i></span><input id="f-stop" type="text" placeholder="Adicionar parada" autocomplete="off" enterkeyhint="search" aria-label="Parada"><button class="clr" id="rm-stop" data-i="x" aria-label="Remover parada"></button></div>
+      <div class="rowf">
+        <div class="fld"><span class="lead" data-i="flag"></span><input id="f-dest" type="text" placeholder="Para onde vamos?" autocomplete="off" enterkeyhint="search" aria-label="Destino"><button class="clr" data-clear="dest" data-i="x" aria-label="Limpar destino" hidden></button></div>
+        <button class="plus" id="add-stop" data-i="plus" aria-label="Adicionar uma parada"></button>
+      </div>
+    </div>
+    <nav class="shorts" aria-label="Atalhos">
+      <button id="sc-home"><span data-i="home"></span><span>Casa<small>Definir</small></span></button>
+      <button id="sc-work"><span data-i="work"></span><span>Trabalho<small>Definir</small></span></button>
+      <button id="sc-fav"><span data-i="star"></span><span>Favoritos</span></button>
+    </nav>
+    <div class="sx-list" id="sx-list" aria-live="polite"></div>
+  </section>
+
+
+  <!-- Alternativa manual: marcar o ponto no mapa -->
+  <section class="scr" id="scr-pick" hidden aria-label="Marcar no mapa">
+    <div class="pk-wrap"><div id="pk-map"></div><i class="pk-pin" aria-hidden="true"></i></div>
+    <header class="sx-top pk-top"><button class="rbtn" id="pk-back" data-i="back" aria-label="Voltar"></button><h1>Marcar no mapa</h1></header>
+    <div class="pk-card"><small>Local selecionado</small><b id="pk-name">Mova o mapa até o local</b><p id="pk-addr"></p><button class="cta" id="pk-ok" disabled>CONFIRMAR ESTE LOCAL</button></div>
+  </section>
+
+  <!-- ETAPAS 2, 3 e 4: mapa, categorias, pagamento e solicitação -->
+  <section class="scr" id="scr-ride" hidden aria-label="Escolher categoria">
+    <div class="rd-map" id="rd-map"><div id="rd-lmap"></div><div class="rd-chip" id="rd-chip" hidden></div><p class="map-note" id="rd-mnote" hidden></p></div>
+    <div class="rd-top">
+      <button class="rbtn" id="rd-back" data-i="back" aria-label="Voltar"></button>
+      <div class="rd-route" id="rd-route"></div>
+      <button class="rbtn" id="rd-edit" data-i="pencil" aria-label="Editar origem e destino"></button>
+    </div>
+    <div class="rd-sheet">
+      <div class="rd-body"><p class="rd-title">Escolha uma categoria</p><div class="rd-cats" id="rd-cats" role="radiogroup" aria-label="Categorias"></div></div>
+      <div class="rd-foot">
+        <button class="pay" id="rd-pay"></button>
+        <div class="sum" id="rd-sum"></div>
+        <button class="cta" id="rd-cta"></button>
+        <p class="note" id="rd-note"></p>
+      </div>
+    </div>
+    <div class="sheet-back" id="sheet-pay" hidden><div class="sheet" role="dialog" aria-label="Forma de pagamento"><h2>Forma de pagamento</h2><div id="pay-list"></div><button class="cta ghost" data-close>Fechar</button></div></div>
+    <div class="sheet-back" id="sheet-req" hidden><div class="sheet" role="dialog" aria-label="Resumo do pedido"><h2>Pedido montado (simulação)</h2><div id="req-body"></div>
+      <p class="warn">Nesta etapa o pedido não é enviado a nenhum motorista e nenhuma corrida é confirmada. A conexão com o app 97 BLACK MOTORISTA será feita depois.</p><button class="cta" data-close>Voltar e ajustar</button></div></div>
+  </section>
+  <div class="toast" id="toast" role="status"></div>
+</div>
+<script src="src/js/brand.config.js"></script>
+<script src="src/components/icons.js"></script>
+<script src="src/vendor/leaflet/leaflet.js"></script>
+<script src="src/js/app.js"></script>
+<script src="src/js/ride.config.js"></script>
+<script src="src/js/location.js"></script>
+<script src="src/js/places.js"></script>
+<script src="src/js/routes.js"></script>
+<script src="src/js/map.js"></script>
+<script src="src/js/services.js"></script>
+<script src="src/js/ride.js"></script>
+</body>
+</html>
