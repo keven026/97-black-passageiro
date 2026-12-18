@@ -212,9 +212,12 @@
                     address: [p.bairro, p.city].filter(Boolean).join(', '), lat, lng };
       cache.set(k, res); return res;
     },
-    /* Endereços sem coordenadas (recentes de exemplo) ganham lat/lng na primeira vez e ficam em cache */
+    /* Resolve um endereço salvo sem coordenadas (Casa, Trabalho, favorito); o resultado fica em cache.
+       É iniciado por um toque do passageiro, então conta como busca confirmada: Photon primeiro e, se ele
+       falhar ou não achar, Nominatim. Quem chamar sem ação do usuário deve passar { explicit: false }. */
     async resolve(p, o){
       if(p.lat != null && p.lng != null) return p;
+      o = Object.assign({ explicit: true }, o);
       const c = store.get('geo:' + p.id); if(c) return Object.assign({}, p, c);
       let res = await Places.search(p.name + ' ' + (p.address || 'Teixeira de Freitas BA'), o);
       if(!res.length) res = await Places.search(p.name + ' Teixeira de Freitas', o);
