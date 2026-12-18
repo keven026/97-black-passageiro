@@ -3,5 +3,6 @@
   "appName": "97 BLACK",
   "webDir": "www",
   "backgroundColor": "#000000",
+  "appendUserAgent": "97-black-passageiro/0.1.0",
   "android": { "backgroundColor": "#000000" }
 }

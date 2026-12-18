@@ -6,10 +6,10 @@ window.RIDE = {
   services: {
     defaultCenter: { lat: -17.535, lng: -39.735 },   /* Teixeira de Freitas - BA (centro aproximado) */
     defaultZoom: 14,
-    viewbox: { west: -39.85, north: -17.45, east: -39.63, south: -17.63 },  /* prioridade de busca; não restringe */
+    viewbox: { west: -39.85, north: -17.45, east: -39.63, south: -17.63 },  /* área da busca local (bounded=1 em places.js) */
     tiles: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
              attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
-    nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 8,
+    nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,
                  minChars: 3, debounceMs: 1000, minIntervalMs: 1100, timeoutMs: 10000 },
     osrm: { url: "https://router.project-osrm.org", profile: "driving", timeoutMs: 12000 },
     gps: { minMoveMeters: 8, maxAgeMs: 5000, timeoutMs: 20000 }

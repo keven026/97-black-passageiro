@@ -171,8 +171,9 @@
     if(!q) h += actRow('pickmap', 'map', 'Marcar no mapa', 'Escolher o ponto movendo o mapa');
     return h;
   }
+  let shown = null;   /* campo|texto cujos resultados estão na tela */
   function renderList(immediate){
-    const f = st.active, q = inp[f].value.trim(), t = ++tok, box = $('sx-list');
+    const f = st.active, q = inp[f].value.trim(), t = ++tok, box = $('sx-list'); shown = null;
     clearTimeout(timer); if(ctl){ ctl.abort(); ctl = null; }
     view = {}; rows = [];
     const base = baseForDist(), o = { base };
@@ -190,6 +191,9 @@
     const local = st.recents.concat(st.favs).filter((p, i, a) => !isSeed(p) && a.findIndex(x => x.id === p.id) === i && compact(p.name + ' ' + (p.address || '')).includes(nq));
     const localHtml = local.map(p => (rows.push(p), rowHtml(p, Object.assign({ icon: 'clock' }, o)))).join('');
     if(q.length < C.nominatim.minChars){ box.innerHTML = html + localHtml + status('Digite pelo menos ' + C.nominatim.minChars + ' letras para buscar endereços.'); return; }
+    /* Busca explícita (política do Nominatim: sem autocompletar). Só consulta com "Buscar" no teclado
+       ou "Tentar de novo"; digitando, mostra apenas favoritos e o que já estiver em cache. */
+    if(immediate !== 'now' && !Places.peek(q)){ box.innerHTML = html + localHtml + status('Toque em <b>Buscar</b> no teclado para pesquisar “' + esc(q) + '”.'); return; }
     box.innerHTML = html + localHtml + status('Buscando endereços…', true);
     const run = async () => {
       ctl = new AbortController();
@@ -198,7 +202,7 @@
         const same = (l, p) => l.id === p.id || sameName(l.name, p.name);
         const keep = local.filter(l => hasXY(l) || !res.some(p => same(l, p)));   /* resultado real substitui recente ainda sem coordenadas */
         const fresh = res.filter(p => !keep.some(l => hasXY(l) && same(l, p)));
-        view = {}; rows = []; keep.forEach(p => rows.push(p)); fresh.forEach(p => rows.push(p));
+        view = {}; rows = []; keep.forEach(p => rows.push(p)); fresh.forEach(p => rows.push(p)); shown = f + '|' + q;
         const localHtml = keep.map(p => rowHtml(p, Object.assign({ icon: 'clock' }, o))).join('');
         const body = fresh.map(p => rowHtml(p, Object.assign({ icon: 'pin' }, o))).join('');
         const none = !fresh.length && !keep.length;   /* considera o que está de fato na tela */
@@ -209,7 +213,7 @@
         box.innerHTML = html + localHtml + status(esc(errMsg(e)) + ' <button data-act="retry">Tentar de novo</button>') + actRow('pickmap', 'map', 'Marcar no mapa', 'Funciona sem a busca de endereços');
       }
     };
-    timer = setTimeout(run, immediate === 'now' ? 0 : C.nominatim.debounceMs);
+    timer = setTimeout(run, 0);
   }
 
   /* localiza em segundo plano os recentes de exemplo (uma vez; depois ficam em cache) */
@@ -283,8 +287,8 @@
       if(e.key !== 'Enter') return; e.preventDefault();
       const q = inp[f].value.trim(); if(!q) return say('Digite um endereço');
       if(q.length < C.nominatim.minChars) return say('Digite pelo menos ' + C.nominatim.minChars + ' letras');
+      if(shown === f + '|' + q) return;   /* resultados já na tela: a escolha é só pelo toque no resultado */
       renderList('now');
-      const t0 = tok, wait = setInterval(() => { if(rows.length && tok === t0 && !document.querySelector('#sx-list .spin')){ clearInterval(wait); pick(rows[0]); } else if(tok !== t0 || !document.querySelector('#sx-list .spin')){ clearInterval(wait); } }, 150);
     });
   });
   document.querySelectorAll('[data-clear]').forEach(b => b.addEventListener('click', () => {
