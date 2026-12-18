@@ -14,7 +14,35 @@ jobs:
       - run: npm run build
       - run: test -d android || npx cap add android
       - run: npx cap sync android
+      - run: node scripts/android-permissions.js
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
+      - name: Verificar permissões no manifesto final mesclado e no APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          M=$(find android/app/build/intermediates -type f -name AndroidManifest.xml -path '*merged_manifest*' -path '*debug*' -print -quit 2>/dev/null || true)
+          if [ -z "$M" ]; then echo "ERRO: manifesto mesclado não encontrado"; exit 1; fi
+          echo "Manifesto mesclado: $M"
+          for P in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
+            grep -q "android.permission.$P" "$M" || { echo "ERRO: falta $P no manifesto mesclado"; exit 1; }
+          done
+          if grep -q 'ACCESS_BACKGROUND_LOCATION' "$M"; then echo "ERRO: permissão de segundo plano presente no manifesto"; exit 1; fi
+          grep 'uses-permission' "$M" || true
+          APK=android/app/build/outputs/apk/debug/app-debug.apk
+          if [ ! -f "$APK" ]; then echo "ERRO: APK não encontrado"; exit 1; fi
+          AAPT=""
+          shopt -s nullglob
+          CANDS=("${ANDROID_HOME:-/nonexistent}"/build-tools/*/aapt)
+          shopt -u nullglob
+          if [ "${#CANDS[@]}" -gt 0 ]; then AAPT=$(printf '%s\n' "${CANDS[@]}" | sort -V | tail -n 1); fi
+          if [ -z "$AAPT" ] || [ ! -x "$AAPT" ]; then echo "ERRO: aapt não encontrado em \$ANDROID_HOME/build-tools"; exit 1; fi
+          echo "aapt: $AAPT"
+          if ! PERMS=$("$AAPT" dump permissions "$APK" 2>&1); then echo "ERRO: falha ao executar aapt dump permissions"; echo "$PERMS"; exit 1; fi
+          echo "$PERMS"
+          for P in ACCESS_COARSE_LOCATION ACCESS_FINE_LOCATION; do
+            grep -q "android.permission.$P" <<< "$PERMS" || { echo "ERRO: falta $P no APK"; exit 1; }
+          done
+          if grep -q 'ACCESS_BACKGROUND_LOCATION' <<< "$PERMS"; then echo "ERRO: permissão de segundo plano presente no APK"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: 97-black-passageiro-debug
