@@ -39,8 +39,32 @@
     origin: null, originManual: false, stop: null, dest: null, showStop: false, active: 'dest',
     cat: 'moto', pay: 'dinheiro', define: null, favMode: false,
     home: store.get('home2', null), work: store.get('work2', null), favs: store.get('favs2', []),
-    recents: store.get('recents2', null) || Places.seeds.map(p => Object.assign({}, p))
+    recents: []
   };
+  /* Endereços de demonstração antigos (id "seed:") não são histórico do usuário: saem dos recentes salvos
+     e nunca aparecem como resultado de busca. Favoritos, Casa e Trabalho não são alterados. */
+  const isSeed = p => !!p && String(p.id || '').indexOf('seed:') === 0;
+  (function(){
+    const saved = store.get('recents2', null);
+    st.recents = Array.isArray(saved) ? saved.filter(p => p && p.id && !isSeed(p)) : [];
+    if(Array.isArray(saved) && st.recents.length !== saved.length) store.set('recents2', st.recents);
+  })();
+  /* Comparação tolerante de nomes: ignora acentos, espaços, pontuação e o sufixo da cidade
+     ("Shopping PátioMix Teixeira de Freitas" = "Shopping Pátio Mix") */
+  const SUFFIX = [['brasil'], ['ba'], ['bahia'], ['teixeira', 'de', 'freitas']];
+  function nameKey(s){
+    const w = Places.norm(s).replace(/[^a-z0-9]+/g, ' ').trim().split(' ').filter(Boolean);
+    let cut = true;
+    while(cut){
+      cut = false;
+      for(const sf of SUFFIX){
+        if(w.length > sf.length && sf.every((x, i) => w[w.length - sf.length + i] === x)){ w.splice(w.length - sf.length); cut = true; }
+      }
+    }
+    return w.join('');
+  }
+  const sameName = (a, b) => { const ka = nameKey(a), kb = nameKey(b); return !!ka && ka === kb; };
+  const compact = s => Places.norm(s).replace(/[^a-z0-9]+/g, '');
   let cur = 'home', trip = null, view = {}, rows = [], tok = 0;
 
   const toast = $('toast'); let tt;
@@ -162,25 +186,25 @@
       box.innerHTML = html; return;
     }
     if(!q){
-      html += '<div class="sx-h">Recentes</div>' + st.recents.map(p => (rows.push(p), rowHtml(p, Object.assign({ icon: 'clock' }, o)))).join('');
+      if(st.recents.length) html += '<div class="sx-h">Recentes</div>' + st.recents.map(p => (rows.push(p), rowHtml(p, Object.assign({ icon: 'clock' }, o)))).join('');
       box.innerHTML = html; return;
     }
-    const nq = Places.norm(q);
-    const local = st.recents.concat(st.favs).filter((p, i, a) => a.findIndex(x => x.id === p.id) === i && Places.norm(p.name + ' ' + (p.address || '')).includes(nq));
+    const nq = compact(q);
+    const local = st.recents.concat(st.favs).filter((p, i, a) => !isSeed(p) && a.findIndex(x => x.id === p.id) === i && compact(p.name + ' ' + (p.address || '')).includes(nq));
     const localHtml = local.map(p => (rows.push(p), rowHtml(p, Object.assign({ icon: 'clock' }, o)))).join('');
     if(q.length < C.nominatim.minChars){ box.innerHTML = html + localHtml + status('Digite pelo menos ' + C.nominatim.minChars + ' letras para buscar endereços.'); return; }
     box.innerHTML = html + localHtml + status('Buscando endereços…', true);
     const run = async () => {
       ctl = new AbortController();
       try{
-        const res = await Places.search(q, { signal: ctl.signal }); if(t !== tok) return;
-        const same = (l, p) => l.id === p.id || Places.norm(l.name) === Places.norm(p.name);
+        const res = (await Places.search(q, { signal: ctl.signal })).filter(p => hasXY(p) && isFinite(p.lat) && isFinite(p.lng)); if(t !== tok) return;
+        const same = (l, p) => l.id === p.id || sameName(l.name, p.name);
         const keep = local.filter(l => hasXY(l) || !res.some(p => same(l, p)));   /* resultado real substitui recente ainda sem coordenadas */
         const fresh = res.filter(p => !keep.some(l => hasXY(l) && same(l, p)));
         view = {}; rows = []; keep.forEach(p => rows.push(p)); fresh.forEach(p => rows.push(p));
         const localHtml = keep.map(p => rowHtml(p, Object.assign({ icon: 'clock' }, o))).join('');
         const body = fresh.map(p => rowHtml(p, Object.assign({ icon: 'pin' }, o))).join('');
-        const none = !fresh.length && !local.length;
+        const none = !fresh.length && !keep.length;   /* considera o que está de fato na tela */
         box.innerHTML = html + localHtml + body + (none ? status('Nenhum endereço encontrado para “' + esc(q) + '”.<br>Tente outro nome, um bairro próximo ou use <b>Marcar no mapa</b>.') : '')
           + (none ? actRow('pickmap', 'map', 'Marcar no mapa', 'Escolher o ponto movendo o mapa') : '');
       }catch(e){
@@ -206,7 +230,7 @@
   }
 
   function addRecent(p){
-    st.recents = [p].concat(st.recents.filter(r => r.id !== p.id && Places.norm(r.name) !== Places.norm(p.name))).slice(0, 8);
+    st.recents = [p].concat(st.recents.filter(r => r.id !== p.id && !sameName(r.name, p.name) && !isSeed(r))).slice(0, 8);
     store.set('recents2', st.recents);
   }
   function finish(){
@@ -293,15 +317,26 @@
   $('sc-fav').addEventListener('click', () => { st.favMode = !st.favMode; st.define = null; st.active = 'dest'; inp.dest.value = ''; sync(); renderList(true); });
 
   /* ---------- alternativa manual: marcar no mapa ---------- */
-  let pk = null, pkPlace = null, pkTimer = null, pkSeq = 0;
+  let pk = null, pkPlace = null, pkTimer = null, pkSeq = 0, pkAt = null;
   function pkSet(p, loading){
     pkPlace = p; $('pk-ok').disabled = !p;
     $('pk-name').textContent = loading ? 'Buscando endereço…' : (p ? p.name : 'Mova o mapa até o local');
     $('pk-addr').textContent = p && !loading ? (p.address || '') : '';
   }
+  /* O painel inferior muda de altura (~1 px) entre "Buscando endereço…" e o endereço; o ResizeObserver do
+     mapa chama invalidateSize, que reajusta o centro em fração de pixel e dispara "moveend" sem movimento real.
+     Só consulta de novo se o centro andou pelo menos 2 px na tela (no zoom atual). */
+  function pkMoved(at){
+    if(!pkAt) return true;
+    const z = pk.map && pk.map.getZoom ? pk.map.getZoom() : 16;
+    const mPerPx = 156543.03 * Math.cos(at.lat * Math.PI / 180) / Math.pow(2, z);
+    return Geo.m(pkAt, at) >= 2 * mPerPx;
+  }
   function pkLookup(){
     if(!pk) return;
-    const c = pk.centerNow(), seq = ++pkSeq, at = { lat: c.lat, lng: c.lng };
+    const c = pk.centerNow(), at = { lat: c.lat, lng: c.lng };
+    if(!pkMoved(at)) return;                       /* sem movimento real: mantém o endereço já mostrado/em busca */
+    pkAt = at; const seq = ++pkSeq;
     pkSet({ id: 'pin:' + at.lat.toFixed(5) + ',' + at.lng.toFixed(5), name: 'Local marcado', address: '', lat: at.lat, lng: at.lng }, true);
     clearTimeout(pkTimer);
     pkTimer = setTimeout(() => Places.reverse(at.lat, at.lng).then(r => { if(seq === pkSeq) pkSet(r); })
