@@ -9,6 +9,8 @@ window.RIDE = {
     viewbox: { west: -39.85, north: -17.45, east: -39.63, south: -17.63 },  /* área da busca local (bounded=1 em places.js) */
     tiles: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
              attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
+    /* Photon (komoot): pesquisa principal com sugestões; Nominatim: contingência em busca confirmada */
+    photon: { url: "https://photon.komoot.io/api/", limit: 10, minChars: 3, debounceMs: 700, minIntervalMs: 1100, timeoutMs: 8000 },
     nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,
                  minChars: 3, debounceMs: 1000, minIntervalMs: 1100, timeoutMs: 10000 },
     osrm: { url: "https://router.project-osrm.org", profile: "driving", timeoutMs: 12000 },

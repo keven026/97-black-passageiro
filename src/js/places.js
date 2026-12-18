@@ -1,8 +1,9 @@
-/* Geocodificação com Nominatim (OpenStreetMap).
-   Política de uso do servidor público: no máximo 1 requisição/s, identificar o app,
-   sem busca "a cada tecla". Aqui: fila de 1 req/1,1 s, espera de digitação, mínimo de letras e cache. */
+/* Geocodificação (dados do OpenStreetMap).
+   - Principal: Photon (komoot), feito para sugestões enquanto se digita. Fila própria de 1 req/s.
+   - Contingência: Nominatim, só quando o usuário confirma a busca e o Photon falha ou não acha nada
+     (a política do Nominatim proíbe autocompletar). Fila de 1 req/1,1 s, mínimo de letras e cache. */
 (function(){
-  const S = RIDE.services, C = S.nominatim, V = S.viewbox;
+  const S = RIDE.services, C = S.nominatim, P = S.photon, V = S.viewbox;
   const norm = s => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   const sleep = ms => new Promise(r => setTimeout(r, ms));
   const err = (code, extra) => Object.assign(new Error(code), { code, extra });
@@ -11,10 +12,9 @@
     set(k, v){ try{ localStorage.setItem('97b:' + k, JSON.stringify(v)); }catch(e){} }
   };
 
-  /* ---- fila com intervalo mínimo entre requisições ---- */
-  let chain = Promise.resolve(), last = 0;
-  async function fetchJson(url, signal){
-    const ctl = new AbortController(), t = setTimeout(() => ctl.abort('timeout'), C.timeoutMs);
+  /* ---- filas com intervalo mínimo entre requisições (uma por serviço) ---- */
+  async function fetchJson(url, signal, timeoutMs){
+    const ctl = new AbortController(), t = setTimeout(() => ctl.abort('timeout'), timeoutMs || C.timeoutMs);
     const onAbort = () => ctl.abort('abort'); if(signal) signal.addEventListener('abort', onAbort);
     try{
       const r = await fetch(url, { signal: ctl.signal, headers: { 'Accept': 'application/json' } });
@@ -28,17 +28,22 @@
       throw err('network');
     }finally{ clearTimeout(t); if(signal) signal.removeEventListener('abort', onAbort); }
   }
-  function limited(url, signal){
-    const job = chain.then(async () => {
-      if(signal && signal.aborted) throw err('abort');
-      const wait = Math.max(0, last + C.minIntervalMs - Date.now()); if(wait) await sleep(wait);
-      if(signal && signal.aborted) throw err('abort');
-      last = Date.now();
-      return fetchJson(url, signal);
-    });
-    chain = job.catch(() => {});
-    return job;
+  function queue(minIntervalMs, timeoutMs){
+    let chain = Promise.resolve(), last = 0;
+    return function(url, signal){
+      const job = chain.then(async () => {
+        if(signal && signal.aborted) throw err('abort');        /* pedido cancelado (ex.: continuou digitando) não sai */
+        const wait = Math.max(0, last + minIntervalMs - Date.now()); if(wait) await sleep(wait);
+        if(signal && signal.aborted) throw err('abort');
+        last = Date.now();
+        return fetchJson(url, signal, timeoutMs);
+      });
+      chain = job.catch(() => {});
+      return job;
+    };
   }
+  const limited = queue(C.minIntervalMs, C.timeoutMs);          /* Nominatim */
+  const photonQ = queue(P.minIntervalMs, P.timeoutMs);          /* Photon */
   const qs = o => Object.keys(o).filter(k => o[k] !== '' && o[k] != null).map(k => k + '=' + encodeURIComponent(o[k])).join('&');
   const base = () => ({ format: 'jsonv2', addressdetails: 1, 'accept-language': 'pt-BR', email: C.email });
 
@@ -102,13 +107,60 @@
   const uniq = list => list.filter((p, i, a) => a.findIndex(x => norm(x.name) === norm(p.name) && norm(x.address) === norm(p.address)) === i);
   const inBox = p => p.lng >= V.west && p.lng <= V.east && p.lat >= V.south && p.lat <= V.north;
 
+  /* ---- Photon: GeoJSON → formato do app ---- */
+  const UF = { 'acre':'AC','alagoas':'AL','amapa':'AP','amazonas':'AM','bahia':'BA','ceara':'CE','distrito federal':'DF','espirito santo':'ES',
+    'goias':'GO','maranhao':'MA','mato grosso':'MT','mato grosso do sul':'MS','minas gerais':'MG','para':'PA','paraiba':'PB','parana':'PR',
+    'pernambuco':'PE','piaui':'PI','rio de janeiro':'RJ','rio grande do norte':'RN','rio grande do sul':'RS','rondonia':'RO','roraima':'RR',
+    'santa catarina':'SC','sao paulo':'SP','sergipe':'SE','tocantins':'TO' };
+  const OSM_T = { N: 'node', W: 'way', R: 'relation' };
+  /* coordenadas GeoJSON vêm como [longitude, latitude]; sem par válido o resultado é descartado */
+  function phXY(f){
+    const c = f && f.geometry && f.geometry.type === 'Point' && f.geometry.coordinates;
+    if(!Array.isArray(c) || c.length < 2) return null;
+    const lng = +c[0], lat = +c[1];
+    return isFinite(lat) && isFinite(lng) && Math.abs(lat) <= 90 && Math.abs(lng) <= 180 && !(lat === 0 && lng === 0) ? { lat, lng } : null;
+  }
+  const phProps = f => (f && f.properties) || {};
+  const phBA = f => norm(phProps(f).state) === 'bahia';
+  const phBR = f => String(phProps(f).countrycode || '').toUpperCase() === 'BR';
+  /* município: Photon informa em "city" (às vezes só em "county" ou, para a própria cidade, no "name" com type=city) */
+  function phCity(f){
+    const pr = phProps(f);
+    return pr.city || (pr.type === 'city' || pr.osm_value === 'city' || pr.osm_value === 'town' ? pr.name : '') || '';
+  }
+  function phToPlace(f){
+    const pr = phProps(f), xy = phXY(f); if(!xy) return null;
+    const street = pr.street ? pr.street + (pr.housenumber ? ', ' + pr.housenumber : '') : '';
+    const bairro = pr.district || pr.locality || '';
+    const city = phCity(f), uf = UF[norm(pr.state)] || '';
+    const cityTxt = city ? (uf ? city + ' - ' + uf : city) : (pr.state || '');
+    const name = pr.name || street || city || 'Local';
+    const poi = !!(street && pr.name && norm(pr.name) !== norm(pr.street));
+    const address = (poi ? [street + (bairro ? ' - ' + bairro : ''), cityTxt] : [norm(name) === norm(bairro) ? '' : bairro, norm(name) === norm(city) ? (pr.state || '') : cityTxt])
+      .filter(Boolean).join(', ');
+    const id = OSM_T[pr.osm_type] && pr.osm_id != null ? 'osm:' + OSM_T[pr.osm_type] + ':' + pr.osm_id : 'ph:' + xy.lat.toFixed(6) + ',' + xy.lng.toFixed(6);
+    return { id, name, address, lat: xy.lat, lng: xy.lng };
+  }
+  /* Busca padrão: município de Teixeira de Freitas, Bahia, Brasil, e dentro da região.
+     Sem município informado pelo Photon, o resultado não é aceito (não se presume a cidade). */
+  const phInTF = f => phBR(f) && phBA(f) && words(phCity(f)) === TF && !!phXY(f) && inBox(phXY(f));
+  /* Outra cidade pedida: município igual; se nenhum, distrito/localidade com o nome (só na Bahia) */
+  function phInPlace(list, place){
+    const w = words(place.name);
+    list = list.filter(f => phBR(f) && (!place.ba || phBA(f)));
+    const city = list.filter(f => words(phCity(f)) === w);
+    if(city.length) return city;
+    return list.filter(f => phBA(f) && ['district', 'locality'].some(k => phProps(f)[k] && words(phProps(f)[k]).includes(w)));
+  }
+  const dedupe = list => uniq(list.filter(Boolean).filter((p, i, a) => a.findIndex(x => x.id === p.id) === i));
+
   const cache = new Map();
   const Places = {
     norm,
     /* Busca local restrita a Teixeira de Freitas (bounded=1). Outras cidades só quando o usuário as informa.
        Uma requisição por busca; a segunda só acontece quando o usuário informa outro lugar que não está na região. */
-    async search(q, o){
-      o = o || {}; const k = norm(q); if(cache.has(k)) return cache.get(k);
+    async nominatim(q, o){
+      o = o || {};
       const pq = parseQuery(q), vb = [V.west, V.north, V.east, V.south].join(',');
       const ask = (text, bounded) => limited(C.url + '/search?' + qs(Object.assign(base(), {
         q: text, limit: C.limit, countrycodes: C.countrycodes, dedupe: 1, viewbox: vb, bounded: bounded ? 1 : ''
@@ -118,11 +170,37 @@
         const here = inPlace(raw, pq.place);                      /* ex.: "Av. Getúlio Vargas, Centro" = bairro local */
         raw = here.length ? here : inPlace(await ask(pq.place.main + ', ' + pq.place.name, false), pq.place);
       }
-      const res = uniq(raw.map(toPlace)).sort((a, b) => inBox(b) - inBox(a));
-      cache.set(k, res); return res;
+      return uniq(raw.map(toPlace)).sort((a, b) => inBox(b) - inBox(a));
+    },
+    /* Photon: busca local com viés e caixa na região de Teixeira de Freitas; outra cidade só quando informada */
+    async photon(q, o){
+      o = o || {};
+      const pq = parseQuery(q), bbox = [V.west, V.south, V.east, V.north].join(',');
+      const ask = (text, local) => photonQ(P.url + '?' + qs(Object.assign({ q: text, limit: P.limit },
+        local ? { bbox, lat: S.defaultCenter.lat, lon: S.defaultCenter.lng } : { lat: S.defaultCenter.lat, lon: S.defaultCenter.lng, location_bias_scale: 0.2 })), o.signal)
+        .then(r => (r && Array.isArray(r.features)) ? r.features : Promise.reject(err('http', 'formato')));
+      let feats = (await ask(pq.local, true)).filter(phInTF);
+      if(pq.place){
+        const here = feats.filter(f => ['district', 'locality'].some(k => phProps(f)[k] && words(phProps(f)[k]).includes(words(pq.place.name))));
+        feats = here.length ? here : phInPlace(await ask(pq.place.main + ' ' + pq.place.name, false), pq.place);
+      }
+      return dedupe(feats.map(phToPlace)).sort((a, b) => inBox(b) - inBox(a));
+    },
+    /* Principal: Photon. o.explicit = o passageiro confirmou a busca (tecla Buscar / Tentar de novo).
+       Contingência Nominatim só em busca confirmada, quando o Photon falha ou não acha resultados válidos.
+       Em sugestões (digitando) uma falha do Photon vira erro "suggest" e nada é consultado no Nominatim. */
+    async search(q, o){
+      o = o || {}; const k = norm(q); if(cache.has(k)) return cache.get(k);
+      let res = null, fail = null;
+      try{ res = await Places.photon(q, o); }catch(e){ if(e.code === 'abort') throw e; fail = e; }
+      if(res && res.length){ cache.set(k, res); return res; }
+      if(!o.explicit){ if(fail) throw Object.assign(err('suggest'), { cause: fail }); return res; }   /* vazio em sugestão: não cacheia */
+      const nres = await Places.nominatim(q, o);
+      cache.set(k, nres); return nres;
     },
     parseQuery,
     inTF,
+    phToPlace, phInTF,
     /* resultado já em cache (não faz requisição) */
     peek(q){ return cache.get(norm(q)) || null; },
     async reverse(lat, lng, o){

@@ -191,29 +191,33 @@
     const local = st.recents.concat(st.favs).filter((p, i, a) => !isSeed(p) && a.findIndex(x => x.id === p.id) === i && compact(p.name + ' ' + (p.address || '')).includes(nq));
     const localHtml = local.map(p => (rows.push(p), rowHtml(p, Object.assign({ icon: 'clock' }, o)))).join('');
     if(q.length < C.nominatim.minChars){ box.innerHTML = html + localHtml + status('Digite pelo menos ' + C.nominatim.minChars + ' letras para buscar endereços.'); return; }
-    /* Busca explícita (política do Nominatim: sem autocompletar). Só consulta com "Buscar" no teclado
-       ou "Tentar de novo"; digitando, mostra apenas favoritos e o que já estiver em cache. */
-    if(immediate !== 'now' && !Places.peek(q)){ box.innerHTML = html + localHtml + status('Toque em <b>Buscar</b> no teclado para pesquisar “' + esc(q) + '”.'); return; }
+    /* Digitando: sugestões do Photon após uma pausa (debounce). "Buscar" no teclado / "Tentar de novo": busca
+       confirmada (Photon e, se preciso, Nominatim). Foco/troca de campo: só o que já estiver em cache. */
+    const explicit = immediate === 'now', typing = immediate === undefined;
+    if(!explicit && !typing && !Places.peek(q)){ box.innerHTML = html + localHtml + status('Toque em <b>Buscar</b> no teclado para pesquisar “' + esc(q) + '”.'); return; }
     box.innerHTML = html + localHtml + status('Buscando endereços…', true);
     const run = async () => {
       ctl = new AbortController();
       try{
-        const res = (await Places.search(q, { signal: ctl.signal })).filter(p => hasXY(p) && isFinite(p.lat) && isFinite(p.lng)); if(t !== tok) return;
+        const res = (await Places.search(q, { signal: ctl.signal, explicit })).filter(p => hasXY(p) && isFinite(p.lat) && isFinite(p.lng)); if(t !== tok) return;
         const same = (l, p) => l.id === p.id || sameName(l.name, p.name);
         const keep = local.filter(l => hasXY(l) || !res.some(p => same(l, p)));   /* resultado real substitui recente ainda sem coordenadas */
         const fresh = res.filter(p => !keep.some(l => hasXY(l) && same(l, p)));
-        view = {}; rows = []; keep.forEach(p => rows.push(p)); fresh.forEach(p => rows.push(p)); shown = f + '|' + q;
+        view = {}; rows = []; keep.forEach(p => rows.push(p)); fresh.forEach(p => rows.push(p));
         const localHtml = keep.map(p => rowHtml(p, Object.assign({ icon: 'clock' }, o))).join('');
         const body = fresh.map(p => rowHtml(p, Object.assign({ icon: 'pin' }, o))).join('');
         const none = !fresh.length && !keep.length;   /* considera o que está de fato na tela */
+        shown = (explicit || !none) ? f + '|' + q : null;   /* sem sugestões, "Buscar" ainda faz a busca completa */
+        if(none && !explicit){ box.innerHTML = html + localHtml + status('Nenhuma sugestão para “' + esc(q) + '”. Toque em <b>Buscar</b> no teclado para uma busca completa.'); return; }
         box.innerHTML = html + localHtml + body + (none ? status('Nenhum endereço encontrado para “' + esc(q) + '”.<br>Tente outro nome, um bairro próximo ou use <b>Marcar no mapa</b>.') : '')
           + (none ? actRow('pickmap', 'map', 'Marcar no mapa', 'Escolher o ponto movendo o mapa') : '');
       }catch(e){
         if(t !== tok || e.code === 'abort') return;
+        if(e.code === 'suggest'){ box.innerHTML = html + localHtml + status('Sugestões indisponíveis no momento. <button data-act="retry">Buscar</button>'); return; }
         box.innerHTML = html + localHtml + status(esc(errMsg(e)) + ' <button data-act="retry">Tentar de novo</button>') + actRow('pickmap', 'map', 'Marcar no mapa', 'Funciona sem a busca de endereços');
       }
     };
-    timer = setTimeout(run, 0);
+    timer = setTimeout(run, typing && !Places.peek(q) ? C.photon.debounceMs : 0);
   }
 
   /* localiza em segundo plano os recentes de exemplo (uma vez; depois ficam em cache) */
