@@ -43,7 +43,9 @@
         ['glow', 'route'].forEach(k => { if(lay[k]){ map.removeLayer(lay[k]); lay[k] = null; } });
         if(!coords || coords.length < 2) return;
         lay.glow = L.polyline(coords, { color: '#2f8cff', weight: 11, opacity: .35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
-        lay.route = L.polyline(coords, { color: '#ffffff', weight: 5, opacity: .98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+        /* cor da linha: --route-color do tema (tema claro); sem a variável, branco como antes */
+        const rc = (getComputedStyle(document.documentElement).getPropertyValue('--route-color') || '').trim() || '#ffffff';
+        lay.route = L.polyline(coords, { color: rc, weight: 5, opacity: .98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
       },
       fit(points, pad){
         pad = pad || {};

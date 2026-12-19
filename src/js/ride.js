@@ -118,9 +118,10 @@
   }
   function route(){
     const h = location.hash.replace('#', '');
-    let s = h === 'buscar' ? 'buscar' : h === 'corrida' ? 'corrida' : h === 'mapa' ? 'mapa' : 'home';
+    let s = h === 'buscar' ? 'buscar' : (h === 'corrida' || h === 'procurando') ? 'corrida' : h === 'mapa' ? 'mapa' : 'home';
     if(s === 'corrida' && !(hasXY(st.origin) && hasXY(st.dest))){ s = 'home'; try{ history.replaceState(null, '', location.pathname + location.search); }catch(e){} }
     show(s);
+    if(h === 'procurando' && s === 'corrida' && req) searchUI(true); else if(req) endSearch();   /* voltar do Android = cancelar */
   }
   addEventListener('hashchange', route);
   const back = () => { if(location.hash) history.back(); else go('home'); };
@@ -481,12 +482,67 @@
       category: st.cat, distanceKm: trip.km, durationMin: trip.min, routeProfile: 'osrm-driving', routeValidatedForMoto: false,
       estimatedPrice: t.price, priceIsDemo: true, currency: 'BRL', payment: st.pay };
     S.rides.request(payload).then(res => {
-      const kv = (k, v) => '<div class="kv"><span>' + k + '</span><b>' + esc(v) + '</b></div>';
-      $('req-body').innerHTML = kv('Partida', st.origin.name) + (st.stop ? kv('Parada', st.stop.name) : '') + kv('Destino', st.dest.name)
-        + kv('Distância e tempo', U.kmText(trip.km) + ' · ' + trip.min + ' min' + (st.cat === 'moto' ? ' (rota de carro)' : '')) + kv('Categoria', t.c.label) + kv('Pagamento', pay.label) + kv('Valor estimado (demonstrativo)', U.money(t.price));
-      sheetReq.hidden = false; if(window.console) console.info('[97 BLACK] pedido (não enviado):', res);
+      if(window.console) console.info('[97 BLACK] pedido:', res);
+      startSearch(payload, res);
     });
   });
+
+  /* ---------- Procurando motorista (mesmo mapa da corrida: rmap) ----------
+     Mostra só o que é real: origem/destino do pedido e o estado devolvido pelo serviço. Não inventa motoristas,
+     posições, distâncias nem aceite. O backend atualiza a tela por window.RideRequest (ver abaixo). */
+  let req = null, driverLayer = null;
+  const rq = $('rq'), rideScr = $('scr-ride');
+  function tripCard(){
+    const row = (cls, icon, title, p) => '<div class="rq-pt"><span class="ic">' + (icon || '<span class="' + cls + '"></span>') + '</span><div><b>' + esc(title) + '</b><small>'
+      + esc([p.name, p.address].filter(Boolean).join(' · ')) + '</small></div></div>';
+    const o = req.payload.origin, d = req.payload.destination, sp = req.payload.stops[0];
+    $('rq-trip').innerHTML = row('o', '', o.type === 'gps' ? 'Minha localização' : 'Partida', o) + (sp ? row('s', '', 'Parada', sp) : '') + row('', ic('pin'), 'Destino', d);
+  }
+  function setStatus(title, sub){ $('rq-title').textContent = title || 'Procurando motorista...'; $('rq-sub').textContent = sub || ''; }
+  function frame(){
+    if(!rmap || !req) return;
+    const top = $('rq').querySelector('.rq-status').getBoundingClientRect().bottom - rideScr.getBoundingClientRect().top + 16;
+    const bottom = rideScr.getBoundingClientRect().bottom - $('rq-trip').getBoundingClientRect().top + 16;
+    const ok = trip && trip.status === 'ok';
+    rmap.invalidate();
+    rmap.fit([req.payload.origin, req.payload.stops[0], req.payload.destination].concat(ok ? trip.coords.filter((_, i) => i % 6 === 0).map(c => ({ lat: c[0], lng: c[1] })) : []), { top, bottom, side: 30 });
+  }
+  function searchUI(on){
+    rideScr.classList.toggle('searching', on); rq.hidden = !on; closeSheets();
+    if(on){ tripCard(); requestAnimationFrame(frame); }
+  }
+  function startSearch(payload, res){
+    req = { payload, res, at: Date.now() };
+    setStatus('Procurando motorista...', res && res.sent === false
+      ? 'Seu pedido está pronto. A conexão com os motoristas 97 BLACK ainda não está ativa nesta versão.'
+      : 'Aguarde, estamos encontrando um motorista próximo para sua corrida.');
+    searchUI(true);
+    if(location.hash !== '#procurando') location.hash = '#procurando';
+  }
+  function endSearch(){
+    req = null; window.RideRequest.setDrivers([]);
+    searchUI(false);
+    if(cur === 'corrida' && rmap) requestAnimationFrame(() => { rmap.invalidate(); paint(true); });   /* volta para a escolha de categoria */
+  }
+  /* cancelar segue o fluxo atual: volta para a tela da corrida, onde o pedido pode ser ajustado */
+  $('rq-cancel').addEventListener('click', () => { if(location.hash === '#procurando') history.back(); else endSearch(); });
+  addEventListener('resize', () => { if(req && cur === 'corrida') frame(); });
+  /* tema trocado: a rota é desenhada em canvas, então é redesenhada com a cor do tema */
+  document.addEventListener('themechange', () => { if(rmap && trip && trip.status === 'ok') rmap.setRoute(trip.coords); });
+
+  /* Ponto de entrada para o backend de motoristas (ainda não existe). Só desenha o que receber com coordenadas válidas. */
+  window.RideRequest = {
+    active: () => !!req,
+    setStatus(title, sub){ if(req) setStatus(title, sub); },
+    setDrivers(list){
+      if(driverLayer){ driverLayer.remove(); driverLayer = null; }
+      if(!req || !rmap || !Array.isArray(list) || !window.L) return 0;
+      const ok = list.filter(d => d && isFinite(d.lat) && isFinite(d.lng) && Math.abs(d.lat) <= 90 && Math.abs(d.lng) <= 180);
+      const icon = L.divIcon({ className: 'mk mk-car', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 16v2M17 16v2"/></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
+      driverLayer = L.layerGroup(ok.map(d => L.marker([+d.lat, +d.lng], { icon, interactive: false, keyboard: false }))).addTo(rmap.map);
+      return ok.length;
+    }
+  };
 
   /* ---------- inicialização ---------- */
   let homeMap = null;

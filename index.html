@@ -11,6 +11,9 @@
 <link rel="stylesheet" href="src/vendor/leaflet/leaflet.css">
 <link rel="stylesheet" href="src/css/ride.css">
 <link rel="stylesheet" href="src/css/map.css">
+<link rel="stylesheet" href="src/css/request.css">
+<link rel="stylesheet" href="src/css/theme-light.css">
+<script src="src/js/theme.js"></script>
 </head>
 <body>
 <div class="app">
@@ -32,6 +35,7 @@
     <div class="me" id="me"></div>
     <div class="dest" id="destpin" hidden></div>
     <button class="locate" data-icon="target" data-action="locate" aria-label="Usar minha localização"></button>
+    <button class="theme-btn" data-theme-toggle aria-label="Usar tema claro"></button>
   </section>
 
   <button class="coupon" data-action="cupom">
@@ -115,6 +119,24 @@
         <button class="cta" id="rd-cta"></button>
         <p class="note" id="rd-note"></p>
       </div>
+    </div>
+    <!-- Procurando motorista: mesmo mapa da corrida (rd-lmap), só muda o que fica por cima -->
+    <div class="rq" id="rq" hidden>
+      <header class="rq-head">
+        <span class="rq-sp" aria-hidden="true"></span>
+        <div class="rq-brand" aria-label="97 BLACK Passageiro">
+          <svg class="rq-swoosh" viewBox="0 0 240 40" aria-hidden="true"><path d="M4 38C50 34 66 6 122 6s70 26 114 32"/></svg>
+          <div class="mark"><span class="n" data-brand="logoNumber"></span><span class="b" data-brand="logoWord"></span></div>
+          <small>Passageiro</small>
+        </div>
+        <button class="theme-btn rq-theme" data-theme-toggle aria-label="Usar tema claro"></button>
+      </header>
+      <div class="rq-status" role="status" aria-live="polite">
+        <div class="rq-radar" aria-hidden="true"><i></i><i></i><span class="rq-car"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 16v2M17 16v2"/><circle cx="8" cy="13" r=".8"/><circle cx="16" cy="13" r=".8"/></svg></span></div>
+        <div class="rq-tx"><b id="rq-title">Procurando motorista...</b><p id="rq-sub"></p></div>
+      </div>
+      <div class="rq-trip" id="rq-trip"></div>
+      <button class="rq-cancel" id="rq-cancel"><span class="rq-x" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Cancelar Solicitação</button>
     </div>
     <div class="sheet-back" id="sheet-pay" hidden><div class="sheet" role="dialog" aria-label="Forma de pagamento"><h2>Forma de pagamento</h2><div id="pay-list"></div><button class="cta ghost" data-close>Fechar</button></div></div>
     <div class="sheet-back" id="sheet-req" hidden><div class="sheet" role="dialog" aria-label="Resumo do pedido"><h2>Pedido montado (simulação)</h2><div id="req-body"></div>

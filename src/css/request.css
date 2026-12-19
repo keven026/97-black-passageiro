@@ -1,0 +1,75 @@
+/* Procurando motorista — camada sobre o mapa da corrida (#scr-ride). Usa as variáveis de cor do tema
+   (tokens.css no escuro, theme-light.css no claro), então troca de tema na hora, sem recarregar. */
+#scr-ride.searching .rd-top,#scr-ride.searching .rd-sheet,#scr-ride.searching .rd-chip{display:none}
+#scr-ride.searching .rd-map{flex:1 1 auto;min-height:0}
+.rq[hidden]{display:none}
+.rq{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;pointer-events:none;
+  padding:calc(.4rem + env(safe-area-inset-top,0px)) .8rem calc(.8rem + env(safe-area-inset-bottom,0px));
+  background:linear-gradient(var(--bg) 0,color-mix(in srgb,var(--bg) 70%,transparent) 9rem,transparent 15rem),
+             linear-gradient(0deg,var(--bg) 0,color-mix(in srgb,var(--bg) 60%,transparent) 9rem,transparent 14rem)}
+.rq>*{pointer-events:auto}
+
+/* cabeçalho com a marca */
+.rq-head{display:grid;grid-template-columns:2.6rem 1fr 2.6rem;align-items:center;gap:.5rem;min-height:3.6rem}
+.rq-brand{position:relative;text-align:center;padding-top:.45rem;justify-self:center}
+.rq-swoosh{position:absolute;top:0;left:50%;width:11rem;transform:translateX(-50%);fill:none;stroke:var(--accent-glow);stroke-width:3}
+.rq-brand .mark .n{font-size:2rem}.rq-brand .mark .b{font-size:1.5rem}
+.rq-brand small{display:block;font-size:.9rem;font-weight:800;color:var(--accent-glow);letter-spacing:.02em;margin-top:.1rem}
+.rq .theme-btn{position:static;width:2.6rem;height:2.6rem}
+
+/* cartão de status com radar */
+.rq-status{display:flex;align-items:center;gap:.9rem;margin-top:.5rem;padding:.8rem 1rem .8rem .8rem;border-radius:1.4rem;
+  background:var(--surface2);border:1px solid var(--line);box-shadow:0 .4rem 1.4rem rgba(0,0,0,.25)}
+.rq-radar{position:relative;width:4.6rem;height:4.6rem;flex:none;display:grid;place-items:center;border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--accent) 18%,transparent) 0 55%,transparent 56%);border:2px solid var(--accent)}
+.rq-radar i{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rq-ping 2.4s ease-out infinite}
+.rq-radar i+i{animation-delay:1.2s}
+@keyframes rq-ping{0%{transform:scale(.7);opacity:.7}100%{transform:scale(1.35);opacity:0}}
+.rq-car{width:2.7rem;height:2.7rem;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;box-shadow:0 0 .8rem color-mix(in srgb,var(--accent) 60%,transparent)}
+.rq-car svg{width:1.6rem;height:1.6rem}
+.rq-tx{flex:1;min-width:0;padding-left:.9rem;border-left:3px solid var(--accent)}
+.rq-tx b{display:block;font-size:1.15rem;font-weight:900;color:var(--text)}
+.rq-tx p{margin-top:.25rem;font-size:.86rem;line-height:1.35;color:var(--muted)}
+.rq-tx p:empty{display:none}
+
+/* espaço do mapa (toques passam para o mapa) */
+.rq-trip{margin-top:auto}
+
+/* cartão de origem e destino */
+.rq-trip{padding:.35rem 1rem;border-radius:1.4rem;background:var(--surface2);border:1px solid var(--line);box-shadow:0 .4rem 1.4rem rgba(0,0,0,.25)}
+.rq-pt{display:grid;grid-template-columns:1.6rem 1fr;gap:.8rem;align-items:center;padding:.55rem 0;position:relative}
+.rq-pt+.rq-pt{border-top:1px solid var(--line)}
+.rq-pt .ic{width:1.6rem;height:1.6rem;display:grid;place-items:center;color:var(--accent-glow)}
+.rq-pt .ic svg{width:1.4rem;height:1.4rem}
+.rq-pt .o{width:1rem;height:1rem;border-radius:50%;border:4px solid var(--accent);background:var(--surface2)}
+.rq-pt .s{width:.8rem;height:.8rem;border-radius:.15rem;background:var(--text)}
+.rq-pt>div{min-width:0}
+.rq-pt b{display:block;font-size:1rem;font-weight:800;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rq-pt small{display:block;font-size:.85rem;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:.05rem}
+.rq-pt:not(:last-child)::after{content:"";position:absolute;left:.78rem;top:calc(50% + .75rem);height:calc(50% - .2rem);border-left:2px dotted var(--accent);opacity:.7}
+
+/* botão cancelar */
+.rq-cancel{display:flex;align-items:center;justify-content:center;gap:.9rem;width:100%;min-height:3.6rem;margin-top:.7rem;border-radius:1.8rem;
+  font-size:1.1rem;font-weight:800;color:#fff;background:linear-gradient(#0f2f86,#071a52);border:1.5px solid var(--accent);
+  box-shadow:0 .35rem 1.1rem rgba(7,26,82,.45)}
+.rq-cancel:active{transform:scale(.98)}
+.rq-x{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:#fff;color:#071a52}
+.rq-x svg{width:1.2rem;height:1.2rem}
+
+/* posição do passageiro pulsa enquanto procura (marcador de origem do mapa existente) */
+#scr-ride.searching .mk-o{animation:rq-me 2.4s ease-out infinite}
+@keyframes rq-me{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}100%{box-shadow:0 0 0 1.6rem transparent}}
+
+/* veículos reais (quando o backend enviar coordenadas) */
+.mk-car{display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--surface2);color:var(--accent-glow);border:2px solid var(--accent);box-shadow:0 .1rem .4rem rgba(0,0,0,.35)}
+.mk-car svg{width:18px;height:18px}
+
+/* telas baixas: cartões mais compactos */
+@media (max-height:640px){
+  .rq-head{min-height:3rem}.rq-brand .mark .n{font-size:1.6rem}.rq-brand .mark .b{font-size:1.2rem}.rq-brand small{font-size:.8rem}
+  .rq-radar{width:3.6rem;height:3.6rem}.rq-car{width:2.2rem;height:2.2rem}.rq-status{padding:.6rem .8rem .6rem .6rem}
+  .rq-tx b{font-size:1rem}.rq-tx p{font-size:.8rem}.rq-pt{padding:.4rem 0}.rq-cancel{min-height:max(44px,3.1rem);font-size:1rem}
+}
+@media (prefers-reduced-motion:reduce){.rq-radar i,#scr-ride.searching .mk-o{animation:none}}
+[data-theme="light"] .rq-status,[data-theme="light"] .rq-trip{box-shadow:0 .3rem 1.1rem rgba(15,23,42,.1)}
+[data-theme="light"] .rq-cancel{background:linear-gradient(#123a9e,#0b2468);box-shadow:0 .3rem .9rem rgba(11,36,104,.3)}
