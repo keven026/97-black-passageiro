@@ -12,7 +12,10 @@ window.RIDE = {
     /* Catálogo próprio de estabelecimentos (Supabase, tabela public.estabelecimentos; RLS só libera ativo = true).
        A chave publishable é pública por definição; nunca coloque service_role/secret aqui. */
     supabase: { url: "https://bfndpbnrovcloryuhngy.supabase.co", key: "sb_publishable_v9aEkaCcLfNelOlmrTomFQ_CL6B-Waf",
-                table: "estabelecimentos", limit: 50, timeoutMs: 6000, waitMs: 1500, cacheMs: 60000 },
+                table: "estabelecimentos", limit: 50, timeoutMs: 6000, waitMs: 1500, cacheMs: 60000,
+                /* deep link Android dos emails (confirmação e nova senha); usado só no app instalado.
+                   Esquema começa com letra: "97black://" é URL inválida e o Supabase recusaria. */
+                authRedirect: "black97://auth/callback" },
     /* Photon (komoot): pesquisa principal com sugestões; Nominatim: contingência em busca confirmada */
     photon: { url: "https://photon.komoot.io/api/", limit: 10, minChars: 3, debounceMs: 700, minIntervalMs: 1100, timeoutMs: 8000 },
     nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,

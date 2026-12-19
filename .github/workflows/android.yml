@@ -15,6 +15,7 @@ jobs:
       - run: test -d android || npx cap add android
       - run: npx cap sync android
       - run: node scripts/android-permissions.js
+      - run: node scripts/android-deeplink.js
       - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug
       - name: Verificar permissões no manifesto final mesclado e no APK
         shell: bash

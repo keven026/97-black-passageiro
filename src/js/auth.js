@@ -92,12 +92,57 @@
   }
   function schedule2(){ clearTimeout(timer); timer = setTimeout(() => refresh().catch(() => {}), 30000); }   /* sem rede: tenta de novo em 30 s */
 
+  /* emails (confirmação e nova senha) voltam para o app instalado pelo deep link; no navegador, para o Site URL */
+  const isNative = () => { try{ return !!(window.Capacitor && Capacitor.isNativePlatform && Capacitor.isNativePlatform()); }catch(e){ return false; } };
+  const redirectQ = () => { const r = cfg().authRedirect; return r && isNative() ? '?redirect_to=' + encodeURIComponent(r) : ''; };
+
+  /* link do Supabase (página ou deep link black97://auth/callback). Formatos tratados:
+     #access_token=…&type=recovery|signup|email|invite|magiclink (fluxo implícito, o usado por este app)
+     ?token_hash=…&type=…  (modelo de email com token_hash → POST /verify)
+     #error=…&error_code=… (link expirado/usado)
+     ?code=… (PKCE): o app não inicia PKCE, então não há code_verifier neste aparelho → tratado como link inválido.
+     Nunca registra tokens em log. Devolve o tipo tratado ou null. */
+  function readLink(href){
+    let u; try{ u = new URL(href); }catch(e){ return null; }
+    const h = new URLSearchParams(u.hash.replace(/^#/, '')), q = u.searchParams, get = k => h.get(k) || q.get(k);
+    const type = get('type'), err = get('error_code') || get('error');
+    if(type === 'recovery' && h.get('access_token')){ recovery = { access_token: h.get('access_token') }; return 'recovery'; }
+    if(type === 'recovery' && q.get('token_hash')){ recovery = { token_hash: q.get('token_hash') }; return 'recovery'; }
+    if(h.get('access_token') && h.get('refresh_token')){                       /* confirmação de email: já vem com sessão */
+      return { confirm: { access_token: h.get('access_token'), refresh_token: h.get('refresh_token'), token_type: h.get('token_type'),
+        expires_in: +h.get('expires_in') || 3600, expires_at: +h.get('expires_at') || 0 } };
+    }
+    if(q.get('token_hash') && type){ return { verify: { type, token_hash: q.get('token_hash') } }; }
+    if(err || q.get('code')){ recovery = { error: MSG.recovery_invalid }; return 'error'; }
+    return null;
+  }
+  /* abre a sessão vinda do link de confirmação e segue o fluxo normal do app */
+  async function confirmWith(d){
+    if(d.verify){
+      try{ d = { confirm: await call('/verify', d.verify) }; }
+      catch(e){ recovery = { error: MSG.recovery_invalid }; mark(); emit('link_error'); return; }
+      if(!d.confirm || !d.confirm.access_token){ recovery = { error: MSG.recovery_invalid }; mark(); emit('link_error'); return; }
+    }
+    const c = d.confirm;
+    if(!c.expires_at) c.expires_at = now() + c.expires_in;
+    if(!c.user){ try{ c.user = await call('/user', null, c.access_token); }catch(e){} }
+    setSession(c); recovery = null; emit('signed_in', { via: 'link' });
+  }
+  /* trata um link recebido (abertura da página ou appUrlOpen do Capacitor) */
+  function handleLink(href){
+    const r = readLink(href); if(!r) return false;
+    if(r === 'recovery'){ mark(); emit('recovery'); }
+    else if(r === 'error'){ mark(); emit('link_error'); }
+    else confirmWith(r);
+    return true;
+  }
+
   const Auth = {
     messages: MSG,
     /* cadastro real. Com confirmação por email ligada, não há sessão até confirmar (needsConfirmation=true).
        Email já cadastrado: o Supabase devolve usuário sem "identities" (anti-enumeração) → user_already_exists. */
     async signUp({ name, phone, email, password }){
-      const d = await call('/signup', { email: String(email).trim().toLowerCase(), password,
+      const d = await call('/signup' + redirectQ(), { email: String(email).trim().toLowerCase(), password,
         data: { full_name: String(name).trim(), phone: String(phone).replace(/\D/g, '') } });
       const user = d && (d.user || (d.id ? d : null));
       if(user && Array.isArray(user.identities) && user.identities.length === 0) throw fail('user_already_exists', 422);
@@ -111,8 +156,7 @@
     /* envia o link de redefinição; o Supabase responde igual exista ou não a conta (não revela cadastros) */
     async recover(email){
       const body = { email: String(email).trim().toLowerCase() };
-      const SB = cfg(), redirect = SB.authRedirect ? '?redirect_to=' + encodeURIComponent(SB.authRedirect) : '';
-      await call('/recover' + redirect, body); return true;
+      await call('/recover' + redirectQ(), body); return true;
     },
     async signOut(){
       const tok = session && session.access_token;
@@ -156,27 +200,32 @@
       return Promise.resolve(session);
     }
   };
-  /* link de redefinição do Supabase: #access_token=…&type=recovery, ?token_hash=…&type=recovery ou #error=… .
-     Lido antes do app (ride.js usa o hash para navegar) e removido da URL para os tokens não ficarem no histórico. */
+  session = load();
+  /* link aberto como página (#access_token…, ?token_hash…, #error…): lido antes do app (ride.js usa o hash)
+     e removido da URL na hora, para os tokens não ficarem no histórico */
   (function(){
     try{
-      const h = new URLSearchParams(location.hash.replace(/^#/, '')), q = new URLSearchParams(location.search);
-      const type = h.get('type') || q.get('type'), err = h.get('error_code') || h.get('error') || q.get('error_code') || q.get('error');
-      let found = false;
-      if(type === 'recovery' && h.get('access_token')){ recovery = { access_token: h.get('access_token') }; found = true; }
-      else if(type === 'recovery' && q.get('token_hash')){ recovery = { token_hash: q.get('token_hash') }; found = true; }
-      else if(err && /otp|expired|access_denied|invalid/i.test(err + ' ' + (h.get('error_description') || q.get('error_description') || ''))){ recovery = { error: MSG.recovery_invalid }; found = true; }
-      if(found){
-        ['type', 'token_hash', 'error', 'error_code', 'error_description', 'code'].forEach(k => q.delete(k));
-        const qs = q.toString();
-        history.replaceState(null, '', location.pathname + (qs ? '?' + qs : ''));
-      }
+      const r = readLink(location.href); if(!r) return;
+      const q = new URLSearchParams(location.search);
+      ['type', 'token_hash', 'error', 'error_code', 'error_description', 'code'].forEach(k => q.delete(k));
+      history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : ''));
+      if(typeof r === 'object') document.addEventListener('DOMContentLoaded', () => confirmWith(r));   /* config carrega no <body> */
     }catch(e){}
   })();
-  session = load(); mark();                                       /* antes do <body> */
+  mark();                                                         /* antes do <body> */
   /* app voltou do segundo plano: renova se o token venceu enquanto estava pausado */
   const wake = () => { if(session && session.expires_at - now() <= EARLY) refresh().catch(() => {}); };
   document.addEventListener('visibilitychange', () => { if(!document.hidden) wake(); });
   document.addEventListener('resume', wake);
+  /* deep link do app Android: appUrlOpen (app aberto/em segundo plano) e getLaunchUrl (app fechado) */
+  let lastLink = '';
+  const onLink = url => { const base = String(cfg().authRedirect || '').toLowerCase(); if(!url || !base || url === lastLink || String(url).toLowerCase().indexOf(base) !== 0) return; lastLink = url; handleLink(url); };
+  function listenLinks(){
+    const A = window.CapApp; if(!A) return;
+    try{ A.addListener('appUrlOpen', e => onLink(e && e.url)); }catch(e){}
+    try{ A.getLaunchUrl().then(r => onLink(r && r.url)).catch(() => {}); }catch(e){}
+  }
+  if(document.readyState === 'loading') document.addEventListener('DOMContentLoaded', listenLinks); else listenLinks();   /* CapApp vem de capacitor-plugins.js, no fim do <body> */
+  Auth._handleLink = onLink;                                      /* usado pelos testes */
   window.Auth = Auth;
 })();

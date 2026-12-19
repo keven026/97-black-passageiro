@@ -146,6 +146,9 @@
     hello();
     if(ev === 'signed_in'){ view('login'); loginMsg(''); root.querySelectorAll('form').forEach(f => f.reset()); }
     if(ev === 'signed_out'){ view('login'); loginMsg(''); say('Você saiu da conta.'); }
+    if(ev === 'recovery'){ acct.hidden = true; view('reset'); }                     /* link de nova senha (deep link) */
+    if(ev === 'link_error'){ A.cancelRecovery(); acct.hidden = true; view('reset-bad'); }
+    if(ev === 'signed_in' && extra && extra.via === 'link') say('Email confirmado! Bem-vindo(a)!');
     if(ev === 'expired'){ view('login'); loginMsg('Sua sessão expirou. Entre novamente.'); acct.hidden = true; }
   });
   A.init().then(hello);
