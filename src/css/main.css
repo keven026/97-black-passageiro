@@ -87,3 +87,8 @@ svg{display:block}.fill svg{fill:currentColor}
 .scroll{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden;display:flex;flex-direction:column;overscroll-behavior:contain;padding-bottom:.9rem}
 .scroll>*{flex-shrink:0}
 .nav{position:relative;bottom:auto;flex:none;margin:.3rem .7rem calc(.5rem + env(safe-area-inset-bottom,0px))}
+
+/* versão de testes: faixa fixa identificando o ambiente (somente na branch testes-supabase) */
+.env-teste{position:fixed;top:calc(env(safe-area-inset-top,0px) + 4px);left:50%;transform:translateX(-50%);z-index:99999;
+  pointer-events:none;background:#ff9f0a;color:#000;font:800 11px/1 system-ui,sans-serif;letter-spacing:.12em;
+  padding:4px 10px;border-radius:999px;box-shadow:0 1px 6px rgba(0,0,0,.4)}

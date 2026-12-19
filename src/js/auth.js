@@ -1,12 +1,12 @@
 /* Autenticação do passageiro com Supabase Auth (API REST /auth/v1, sem dependências).
-   Usa só a URL e a chave publishable de RIDE.services.supabase — nunca service_role/secret.
+   Usa só a URL e a chave publishable de RIDE.services.supabaseAuth (ou, se ausente, RIDE.services.supabase) — nunca service_role/secret.
    Sessão em localStorage ("97b:auth"), renovada pelo refresh_token antes de expirar.
    - Sem rede: a sessão salva continua valendo (não pede login de novo sem necessidade).
    - Refresh recusado pelo servidor (token inválido/revogado): sessão expirada → evento "expired".
    Carregado no <head>: marca <html data-auth="in|out"> antes da primeira pintura (sem piscar a tela errada);
    a configuração (ride.config.js) só é lida quando a primeira chamada acontece. */
 (function(){
-  const cfg = () => (window.RIDE && RIDE.services && RIDE.services.supabase) || {};
+  const cfg = () => (window.RIDE && RIDE.services && (RIDE.services.supabaseAuth || RIDE.services.supabase)) || {};
   const KEY = '97b:auth', base = () => String(cfg().url || '').replace(/\/$/, '') + '/auth/v1';
   const EARLY = 60;                                              /* renova 60 s antes de expirar */
   let session = null, timer = null, refreshing = null, recovery = null; const subs = [];

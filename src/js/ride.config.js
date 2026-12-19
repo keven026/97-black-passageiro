@@ -16,6 +16,12 @@ window.RIDE = {
                 /* deep link Android dos emails (confirmação e nova senha); usado só no app instalado.
                    Esquema começa com letra: "97black://" é URL inválida e o Supabase recusaria. */
                 authRedirect: "black97://auth/callback" },
+    /* VERSÃO DE TESTES: autenticação no projeto Supabase "97-black-testes", separado do catálogo.
+       auth.js usa supabaseAuth quando existe; o catálogo (catalog.js) continua em "supabase" acima.
+       key: chave publishable (sb_publishable_…) do projeto de testes; nunca service_role/secret.
+       Vazia = autenticação mostra "não configurada" e NÃO cai para o projeto do catálogo. */
+    supabaseAuth: { url: "https://atrcctiigbkcnmoxayfm.supabase.co", key: "sb_publishable_CKqHEyLQYdgdeKwvzbVm8Q_IzKxFTsY",
+                    authRedirect: "black97://auth/callback", env: "teste" },
     /* Photon (komoot): pesquisa principal com sugestões; Nominatim: contingência em busca confirmada */
     photon: { url: "https://photon.komoot.io/api/", limit: 10, minChars: 3, debounceMs: 700, minIntervalMs: 1100, timeoutMs: 8000 },
     nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,

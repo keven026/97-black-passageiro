@@ -1,4 +1,4 @@
-name: Android APK (debug)
+name: Android APK (debug) — TESTE
 on:
   workflow_dispatch:
 jobs:
@@ -46,5 +46,5 @@ jobs:
           if grep -q 'ACCESS_BACKGROUND_LOCATION' <<< "$PERMS"; then echo "ERRO: permissão de segundo plano presente no APK"; exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
-          name: 97-black-passageiro-debug
+          name: 97-black-passageiro-teste
           path: android/app/build/outputs/apk/debug/app-debug.apk

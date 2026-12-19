@@ -1,8 +1,10 @@
 {
-  "appId": "br.com.black97.passageiro",
-  "appName": "97 BLACK",
+  "appId": "br.com.black97.passageiro.teste",
+  "appName": "97 BLACK Passageiro TESTE",
   "webDir": "www",
   "backgroundColor": "#000000",
-  "appendUserAgent": "97-black-passageiro/0.1.0",
-  "android": { "backgroundColor": "#000000" }
+  "appendUserAgent": "97-black-passageiro-teste/0.1.0",
+  "android": {
+    "backgroundColor": "#000000"
+  }
 }
