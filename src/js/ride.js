@@ -481,11 +481,16 @@
     const payload = { status: 'rascunho', createdAt: new Date().toISOString(), origin: st.origin, stops: st.stop ? [st.stop] : [], destination: st.dest,
       category: st.cat, distanceKm: trip.km, durationMin: trip.min, routeProfile: 'osrm-driving', routeValidatedForMoto: false,
       estimatedPrice: t.price, priceIsDemo: true, currency: 'BRL', payment: st.pay };
+    if(sending) return;                                     /* um pedido por vez */
+    try{ S.rides.toRpcArgs(payload); }catch(e){ return say(e.message); }   /* parada, coordenadas ou rota inválidas */
+    sending = true; const cta = $('rd-cta'), label = cta.textContent; cta.disabled = true; cta.textContent = 'ENVIANDO PEDIDO…';
     S.rides.request(payload).then(res => {
       if(window.console) console.info('[97 BLACK] pedido:', res);
       startSearch(payload, res);
-    });
+    }).catch(e => { say(e.message || 'Não foi possível enviar o pedido.'); })
+      .then(() => { sending = false; if(!req){ cta.textContent = label; cta.disabled = !(trip && trip.status === 'ok'); } });
   });
+  let sending = false;
 
   /* ---------- Procurando motorista (mesmo mapa da corrida: rmap) ----------
      Mostra só o que é real: origem/destino do pedido e o estado devolvido pelo serviço. Não inventa motoristas,
@@ -513,13 +518,21 @@
   }
   function startSearch(payload, res){
     req = { payload, res, at: Date.now() };
-    setStatus('Procurando motorista...', res && res.sent === false
-      ? 'Seu pedido está pronto. A conexão com os motoristas 97 BLACK ainda não está ativa nesta versão.'
-      : 'Aguarde, estamos encontrando um motorista próximo para sua corrida.');
+    const ride = res && res.ride;
+    const ate = ride && ride.expira_em ? new Date(ride.expira_em) : null;
+    const prazo = ate && !isNaN(ate) ? ' O pedido fica ativo até ' + hhmm(ate) + '.' : '';
+    if(res && res.sent === false) setStatus('Procurando motorista...', 'Seu pedido está pronto. A conexão com os motoristas 97 BLACK ainda não está ativa nesta versão.');
+    else if(ride && ride.status !== 'procurando') setStatus('Corrida em andamento', 'Você já tem uma corrida ativa (' + ride.status.replace(/_/g, ' ') + ').');
+    else setStatus('Procurando motorista...', (res && res.existing ? 'Você já tinha um pedido em andamento. ' : 'Pedido enviado. ')
+      + 'Aguarde, estamos encontrando um motorista próximo.' + prazo);
     searchUI(true);
     if(location.hash !== '#procurando') location.hash = '#procurando';
   }
   function endSearch(){
+    /* pedido real ainda procurando: cancela no servidor (cancelar_corrida); não bloqueia a volta para a tela */
+    const ride = req && req.res && req.res.ride;
+    if(ride && ride.id && ride.status === 'procurando') S.rides.cancel(ride.id, 'Cancelado pelo passageiro')
+      .catch(e => say('Não foi possível cancelar no servidor: ' + (e.message || 'erro')));
     req = null; window.RideRequest.setDrivers([]);
     searchUI(false);
     if(cur === 'corrida' && rmap) requestAnimationFrame(() => { rmap.invalidate(); paint(true); });   /* volta para a escolha de categoria */
