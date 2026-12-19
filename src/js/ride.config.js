@@ -9,6 +9,10 @@ window.RIDE = {
     viewbox: { west: -39.85, north: -17.45, east: -39.63, south: -17.63 },  /* área da busca local (bounded=1 em places.js) */
     tiles: { url: "https://tile.openstreetmap.org/{z}/{x}/{y}.png", maxZoom: 19,
              attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>' },
+    /* Catálogo próprio de estabelecimentos (Supabase, tabela public.estabelecimentos; RLS só libera ativo = true).
+       A chave publishable é pública por definição; nunca coloque service_role/secret aqui. */
+    supabase: { url: "https://bfndpbnrovcloryuhngy.supabase.co", key: "sb_publishable_v9aEkaCcLfNelOlmrTomFQ_CL6B-Waf",
+                table: "estabelecimentos", limit: 50, timeoutMs: 6000, waitMs: 1500, cacheMs: 60000 },
     /* Photon (komoot): pesquisa principal com sugestões; Nominatim: contingência em busca confirmada */
     photon: { url: "https://photon.komoot.io/api/", limit: 10, minChars: 3, debounceMs: 700, minIntervalMs: 1100, timeoutMs: 8000 },
     nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,
