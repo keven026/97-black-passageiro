@@ -547,6 +547,12 @@
   /* ---------- inicialização ---------- */
   let homeMap = null;
   try{ if(MV.available) homeMap = MV.initHome(); }catch(e){ if(window.console) console.error('mapa da home:', e); }
-  Loc.start();
+  /* GPS só depois de o passageiro entrar: nada de pedir permissão na tela de login */
+  const inApp = () => !window.Auth || document.documentElement.dataset.auth === 'in';
+  if(inApp()) Loc.start();
+  if(window.Auth) Auth.onChange(ev => {
+    if(inApp()){ if(!Loc.wanted) Loc.start(); }
+    else if(ev === 'signed_out' || ev === 'expired'){ Loc.stop(); Loc.wanted = false; Loc.status = 'idle'; }
+  });
   route(); sync();
 })();

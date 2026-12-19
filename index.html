@@ -14,6 +14,8 @@
 <link rel="stylesheet" href="src/css/request.css">
 <link rel="stylesheet" href="src/css/theme-light.css">
 <script src="src/js/theme.js"></script>
+<script src="src/js/auth.js"></script>
+<link rel="stylesheet" href="src/css/auth.css">
 </head>
 <body>
 <div class="app">
@@ -142,6 +144,73 @@
     <div class="sheet-back" id="sheet-req" hidden><div class="sheet" role="dialog" aria-label="Resumo do pedido"><h2>Pedido montado (simulação)</h2><div id="req-body"></div>
       <p class="warn">Nesta etapa o pedido não é enviado a nenhum motorista e nenhuma corrida é confirmada. A conexão com o app 97 BLACK MOTORISTA será feita depois.</p><button class="cta" data-close>Voltar e ajustar</button></div></div>
   </section>
+
+<!-- Autenticação (Supabase Auth): login, cadastro, recuperação e conta. Visível quando <html data-auth="out">. -->
+<div class="auth" id="auth" aria-label="Acesso à conta">
+  <div class="au-scroll">
+  <header class="au-head"><span></span><div class="au-brand" aria-label="97 BLACK Passageiro"><svg class="rq-swoosh" viewBox="0 0 240 40" aria-hidden="true"><path d="M4 38C50 34 66 6 122 6s70 26 114 32"/></svg><div class="mark"><span class="n" data-brand="logoNumber"></span><span class="b" data-brand="logoWord"></span></div><small>Passageiro</small></div><button class="theme-btn au-theme" data-theme-toggle aria-label="Usar tema claro"></button></header>
+  <section class="au-view" data-view="login">
+    <h1>Entrar</h1><p class="au-sub">Acesse sua conta para pedir suas corridas.</p>
+    <p class="au-msg" id="au-login-msg" role="status" hidden></p>
+    <form class="au-card" id="au-login" novalidate>
+      <div class="au-f"><label for="li-email">Email</label><input id="li-email" name="li-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required><small class="au-fe" data-for="li-email"></small></div>
+      <div class="au-f"><label for="li-pass">Senha</label><div class="au-pw"><input id="li-pass" name="li-pass" type="password" autocomplete="current-password" required><button type="button" class="au-eye" data-eye aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small class="au-fe" data-for="li-pass"></small></div>
+      <p class="au-err" role="alert" hidden></p>
+      <button class="cta au-go" type="submit">Entrar</button>
+      <button type="button" class="au-link" data-go="forgot">Esqueci minha senha</button>
+    </form>
+    <p class="au-alt">Ainda não tem conta? <button type="button" data-go="signup">Cadastre-se</button></p>
+  </section>
+  <section class="au-view" data-view="signup" hidden>
+    <button type="button" class="au-back" data-go="login" aria-label="Voltar para entrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Voltar</button>
+    <h1>Criar conta</h1><p class="au-sub">Preencha seus dados para começar.</p>
+    <form class="au-card" id="au-signup" novalidate>
+      <div class="au-f"><label for="su-name">Nome completo</label><input id="su-name" name="su-name" type="text" autocomplete="name" autocapitalize="words" enterkeyhint="next" required><small class="au-fe" data-for="su-name"></small></div>
+      <div class="au-f"><label for="su-phone">Telefone</label><input id="su-phone" name="su-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="(73) 99999-9999" enterkeyhint="next" required><small class="au-fe" data-for="su-phone"></small></div>
+      <div class="au-f"><label for="su-email">Email</label><input id="su-email" name="su-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="next" required><small class="au-fe" data-for="su-email"></small></div>
+      <div class="au-f"><label for="su-pass">Senha</label><div class="au-pw"><input id="su-pass" name="su-pass" type="password" autocomplete="new-password" required><button type="button" class="au-eye" data-eye aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small class="au-fe" data-for="su-pass"></small></div>
+      <div class="au-f"><label for="su-pass2">Confirmar senha</label><div class="au-pw"><input id="su-pass2" name="su-pass2" type="password" autocomplete="new-password" required><button type="button" class="au-eye" data-eye aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small class="au-fe" data-for="su-pass2"></small></div>
+      <p class="au-hint">Mínimo de 8 caracteres, com letras e números.</p>
+      <p class="au-err" role="alert" hidden></p>
+      <button class="cta au-go" type="submit">Criar conta</button>
+    </form>
+    <p class="au-alt">Já tem conta? <button type="button" data-go="login">Entrar</button></p>
+  </section>
+  <section class="au-view" data-view="forgot" hidden>
+    <button type="button" class="au-back" data-go="login" aria-label="Voltar para entrar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>Voltar</button>
+    <h1>Recuperar senha</h1><p class="au-sub">Informe o email da sua conta. Enviaremos um link para criar uma nova senha.</p>
+    <form class="au-card" id="au-forgot" novalidate>
+      <div class="au-f"><label for="fg-email">Email</label><input id="fg-email" name="fg-email" type="email" autocomplete="email" inputmode="email" autocapitalize="none" spellcheck="false" enterkeyhint="send" required><small class="au-fe" data-for="fg-email"></small></div>
+      <p class="au-err" role="alert" hidden></p>
+      <p class="au-ok" role="status" hidden></p>
+      <button class="cta au-go" type="submit">Enviar link</button>
+    </form>
+  </section>
+  <section class="au-view" data-view="reset" hidden>
+    <h1>Nova senha</h1><p class="au-sub">Crie uma nova senha para sua conta.</p>
+    <form class="au-card" id="au-reset" novalidate>
+      <div class="au-f"><label for="rs-pass">Nova senha</label><div class="au-pw"><input id="rs-pass" name="rs-pass" type="password" autocomplete="new-password" enterkeyhint="next" required><button type="button" class="au-eye" data-eye aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small class="au-fe" data-for="rs-pass"></small></div>
+      <div class="au-f"><label for="rs-pass2">Confirmar nova senha</label><div class="au-pw"><input id="rs-pass2" name="rs-pass2" type="password" autocomplete="new-password" enterkeyhint="done" required><button type="button" class="au-eye" data-eye aria-label="Mostrar senha" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg></button></div><small class="au-fe" data-for="rs-pass2"></small></div>
+      <p class="au-err" role="alert" hidden></p>
+      <button class="cta au-go" type="submit">Salvar nova senha</button>
+    </form>
+  </section>
+  <section class="au-view" data-view="reset-done" hidden>
+    <h1>Senha alterada</h1><p class="au-sub" id="au-reset-done">Sua nova senha foi salva. Entre com ela para continuar.</p>
+    <div class="au-card"><button class="cta au-go" id="au-reset-back" type="button" data-go="login">Voltar ao login</button></div>
+  </section>
+  <section class="au-view" data-view="reset-bad" hidden>
+    <h1>Link inválido</h1><p class="au-sub" id="au-reset-bad">Este link de redefinição expirou ou já foi usado.</p>
+    <div class="au-card"><button class="cta au-go" type="button" data-go="forgot">Pedir novo link</button><button type="button" class="au-link" data-go="login">Voltar ao login</button></div>
+  </section>
+  </div>
+</div>
+<!-- Minha conta (com sessão) -->
+<div class="sheet-back au-acct" id="au-acct" hidden><div class="sheet" role="dialog" aria-label="Minha conta">
+  <h2>Minha conta</h2><div id="au-acct-body"></div>
+  <button class="cta au-out" id="au-logout" type="button">Sair da conta</button>
+  <button class="cta ghost" type="button" data-close>Fechar</button>
+</div></div>
   <div class="toast" id="toast" role="status"></div>
 </div>
 <script src="src/js/brand.config.js"></script>
@@ -157,5 +226,6 @@
 <script src="src/js/map.js"></script>
 <script src="src/js/services.js"></script>
 <script src="src/js/ride.js"></script>
+<script src="src/js/auth-ui.js"></script>
 </body>
 </html>
