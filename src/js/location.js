@@ -17,15 +17,23 @@
      Fora do app nativo fica null e o navegador usa navigator.geolocation. */
   const native = () => { try{ const c = window.Capacitor; if(!(c && c.isNativePlatform && c.isNativePlatform())) return null; return window.CapGeolocation || (c.Plugins && c.Plugins.Geolocation) || null; }catch(e){ return null; } };
   /* status: idle | asking | granted | denied | unavailable */
-  const Loc = { status: 'idle', pos: null, wanted: false, _l: [], _web: null, _nat: null, _run: 0, _busy: false };
+  const Loc = { status: 'idle', pos: null, wanted: false, _l: [], _web: null, _nat: null, _run: 0, _busy: false, _fixRun: -1 };
   const emit = () => Loc._l.forEach(f => { try{ f(Loc); }catch(e){} });
   Loc.on = f => Loc._l.push(f);
 
-  function ok(p){
-    const n = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 0, ts: p.timestamp || Date.now() };
-    const first = Loc.status !== 'granted' || !Loc.pos;
-    if(!first && Geo.m(Loc.pos, n) < G.minMoveMeters && Math.abs(n.acc - Loc.pos.acc) < 20) return;
-    Loc.status = 'granted'; Loc.pos = n; emit();
+  /* pos.fresh = false: posição rápida (última conhecida ou de baixa precisão), com pos.age (ms) — o mapa a mostra
+     com o círculo de precisão; true: veio do acompanhamento de alta precisão e substitui a rápida assim que chega. */
+  function ok(p, quick){
+    const ts = p.timestamp || Date.now(), age = Math.max(0, Date.now() - ts);
+    if(quick && age > (G.quickMaxAgeMs || 120000)) return;            /* antiga demais: não é apresentada */
+    const n = { lat: p.coords.latitude, lng: p.coords.longitude, acc: p.coords.accuracy || 0, ts, fresh: !quick, age };
+    if(!isFinite(n.lat) || !isFinite(n.lng)) return;
+    const cur = Loc.status === 'granted' && Loc.pos;
+    /* rápida só substitui uma posição já marcada como antiga (fresh=false, ex.: guardada antes de uma pausa) se for
+       mais recente que ela e se ainda não chegou nenhuma posição precisa nesta execução */
+    if(quick && cur && (cur.fresh || Loc._fixRun === Loc._run || n.ts <= cur.ts)) return;
+    if(cur && Loc.pos.fresh && Geo.m(Loc.pos, n) < G.minMoveMeters && Math.abs(n.acc - Loc.pos.acc) < 20) return;
+    Loc.status = 'granted'; Loc.pos = n; if(!quick) Loc._fixRun = Loc._run; emit();
   }
   function fail(e){
     const msg = String((e && e.message) || '').toLowerCase();
@@ -34,6 +42,20 @@
     emit();
   }
   const opts = { enableHighAccuracy: true, maximumAge: G.maxAgeMs, timeout: G.timeoutMs };
+  const nopts = { enableHighAccuracy: true, maximumAge: G.maxAgeMs, timeout: G.nativeMaxDelayMs || 1000, minimumUpdateInterval: G.minUpdateMs || 2000 };
+  const qopts = { enableHighAccuracy: false, maximumAge: G.quickMaxAgeMs || 120000, timeout: G.quickTimeoutMs || 4000 };
+  /* Primeira posição rápida: espera no máximo quickTimeoutMs e segue para o acompanhamento de qualquer jeito.
+     Resposta que chegar depois ainda vale se nenhuma posição tiver chegado (ok() descarta o resto). */
+  function quickFix(get, run){
+    return new Promise(res => {
+      let done = false; const end = v => { if(!done){ done = true; res(v); clearTimeout(t); } };
+      const t = setTimeout(() => end('timeout'), G.quickTimeoutMs || 4000);
+      try{
+        get(p => { if(run === Loc._run && p) ok(p, true); end('ok'); },
+            e => { if(run === Loc._run && e && e.code === 1){ end('denied'); } else end('fail'); });
+      }catch(e){ end('fail'); }
+    });
+  }
   const has = p => p && (p.location === 'granted' || p.coarseLocation === 'granted');
 
   /* prompt=false: só verifica a permissão (retomada do app), sem abrir o diálogo de novo */
@@ -52,19 +74,24 @@
           return;
         }
         if(!has(perm)) return fail({ code: 1 });
-        const id = await n.watchPosition(opts, (p, err) => { if(run !== Loc._run) return; err ? fail(err) : (p && ok(p)); });
+        await quickFix((s, f) => n.getCurrentPosition(qopts).then(s, f), run);   /* 1º: rápida; depois, um único watch */
+        if(run !== Loc._run) return;
+        const id = await n.watchPosition(nopts, (p, err) => { if(run !== Loc._run) return; err ? fail(err) : (p && ok(p)); });
         if(run !== Loc._run){ try{ await n.clearWatch({ id }); }catch(e){} return; }
         Loc._nat = id;
         return;
       }
       if(!navigator.geolocation){ Loc.status = 'unavailable'; return emit(); }
-      navigator.geolocation.getCurrentPosition(ok, fail, { enableHighAccuracy: false, maximumAge: 60000, timeout: 8000 });
-      Loc._web = navigator.geolocation.watchPosition(ok, fail, opts);
+      const q = await quickFix((s, f) => navigator.geolocation.getCurrentPosition(s, f, qopts), run);
+      if(run !== Loc._run) return;
+      if(q === 'denied') return fail({ code: 1 });
+      Loc._web = navigator.geolocation.watchPosition(p => ok(p), fail, opts);
     }catch(e){ if(run === Loc._run) fail(e); }
     finally{ if(run === Loc._run) Loc._busy = false; }
   };
   Loc.stop = function(){
     Loc._run++; Loc._busy = false;
+    if(Loc.pos && Loc.pos.fresh) Loc.pos = Object.assign({}, Loc.pos, { fresh: false });   /* acompanhamento parado: deixa de ser atual */
     try{
       if(Loc._web !== null) navigator.geolocation.clearWatch(Loc._web);
       const n = native(); if(Loc._nat !== null && n) n.clearWatch({ id: Loc._nat }).catch(() => {});

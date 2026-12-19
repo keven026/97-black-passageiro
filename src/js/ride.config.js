@@ -18,7 +18,12 @@ window.RIDE = {
     nominatim: { url: "https://nominatim.openstreetmap.org", email: "", countrycodes: "br", limit: 15,
                  minChars: 3, debounceMs: 1000, minIntervalMs: 1100, timeoutMs: 10000 },
     osrm: { url: "https://router.project-osrm.org", profile: "driving", timeoutMs: 12000 },
-    gps: { minMoveMeters: 8, maxAgeMs: 5000, timeoutMs: 20000 }
+    /* quick*: primeira posição rápida (última conhecida até quickMaxAgeMs, ou leitura de baixa precisão),
+       esperada no máximo quickTimeoutMs; depois o acompanhamento de alta precisão.
+       nativeMaxDelayMs: atraso máximo de entrega no Android (o plugin usa o "timeout" como agrupamento de
+       atualizações; 20 s fazia a primeira posição demorar). minUpdateMs: intervalo mínimo entre atualizações. */
+    gps: { minMoveMeters: 8, maxAgeMs: 5000, timeoutMs: 20000, quickMaxAgeMs: 120000, quickTimeoutMs: 4000,
+           nativeMaxDelayMs: 1000, minUpdateMs: 2000 }
   },
   categories: {
     moto:  { id: "moto",  label: "97 BLACK MOTO",  short: "Moto",  seats: 1, base: 2.2, perKm: 1.45, perMin: 0.20, min: 5.5, etaMin: 3, etaMax: 5 },
