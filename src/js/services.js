@@ -24,6 +24,7 @@
     paradas_nao_suportadas: 'Parada intermediária ainda não é aceita no pedido. Remova a parada para solicitar.',
     rota_ausente: 'Calcule a rota antes de solicitar.',
     corrida_nao_encontrada: 'Corrida não encontrada.',
+    corrida_indisponivel: 'Esta corrida não está mais disponível.',
     transicao_invalida: 'Esta corrida não pode mais ser cancelada.',
     motivo_invalido: 'Motivo muito longo.',
     config: 'Pedidos de corrida não configurados nesta versão.',
@@ -81,6 +82,15 @@
       if(!ride || typeof ride !== 'object' || !ride.id || !ride.status) throw rideErr('resposta_invalida');
       return { sent: true, ride, existing: ride.ja_existia === true };
     },
+    /* acompanhamento da própria corrida (RLS/RPC: só passageiro ou motorista da corrida) */
+    async consult(id){
+      if(!id) throw rideErr('corrida_nao_encontrada');
+      const r = await rpc('consultar_corrida', { p_corrida_id: id });
+      if(!r || !r.id || !r.status) throw rideErr('resposta_invalida');
+      return r;
+    },
+    /* corrida ativa do usuário (para recuperar ao reabrir o app) ou null */
+    active: () => rpc('minha_corrida_ativa', {}),
     async cancel(id, motivo){
       if(!id) throw rideErr('corrida_nao_encontrada');
       return rpc('cancelar_corrida', { p_corrida_id: id, p_motivo: motivo || null });

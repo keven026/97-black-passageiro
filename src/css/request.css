@@ -73,3 +73,10 @@
 @media (prefers-reduced-motion:reduce){.rq-radar i,#scr-ride.searching .mk-o{animation:none}}
 [data-theme="light"] .rq-status,[data-theme="light"] .rq-trip{box-shadow:0 .3rem 1.1rem rgba(15,23,42,.1)}
 [data-theme="light"] .rq-cancel{background:linear-gradient(#123a9e,#0b2468);box-shadow:0 .3rem .9rem rgba(11,36,104,.3)}
+
+/* corrida ativa: cartão do motorista e do veículo (dados vindos de consultar_corrida) */
+.rq-driver{pointer-events:auto;margin-top:.6rem;padding:.7rem 1rem;border-radius:1.4rem;background:var(--surface2);border:1px solid var(--line);display:flex;gap:.8rem;align-items:center}
+.rq-driver .av{flex:none;width:2.8rem;height:2.8rem;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800}
+.rq-driver b{display:block;font-size:1rem}.rq-driver small{display:block;color:var(--muted,#9fb0d0);font-size:.82rem}
+.rq-driver .placa{margin-left:auto;padding:.25rem .55rem;border-radius:.5rem;background:#fff;color:#000;font-weight:800;letter-spacing:.06em;font-size:.85rem}
+.rq-cancel[hidden],.rq-driver[hidden]{display:none!important}

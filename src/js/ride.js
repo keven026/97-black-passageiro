@@ -516,6 +516,71 @@
     rideScr.classList.toggle('searching', on); rq.hidden = !on; closeSheets();
     if(on){ tripCard(); requestAnimationFrame(frame); }
   }
+  /* ---------- corrida ativa: acompanhamento por consulta periódica (consultar_corrida) ----------
+     Sem Realtime no app: a cada POLL_MS consulta o estado real no servidor; nunca fica preso numa tela antiga.
+     Perda de conexão: mantém a última tela e tenta de novo no próximo ciclo. */
+  const POLL_MS = 4000, ROTA_MS = 30000;
+  const ATIVAS = ['aceita', 'motorista_chegou', 'em_andamento'], FINAIS = ['finalizada', 'cancelada_passageiro', 'cancelada_motorista', 'expirada'];
+  let poll = null, lastRoute = null, routeSeq2 = 0, offline = false;
+  const kmT = m => (typeof m === 'number' ? (m / 1000).toFixed(1).replace('.', ',') + ' km' : '—');
+  const minT = s2 => (typeof s2 === 'number' ? Math.max(1, Math.round(s2 / 60)) + ' min' : '—');
+  function driverCard(r){
+    const m = r && r.motorista, box = $('rq-driver');
+    if(!m || ATIVAS.indexOf(r.status) < 0){ box.hidden = true; return; }
+    const nome = m.nome || 'Motorista', veic = [m.veiculo_modelo, m.veiculo_cor].filter(Boolean).join(' · ') || 'Veículo não informado';
+    box.innerHTML = '<span class="av">' + esc(nome.charAt(0).toUpperCase()) + '</span><span><b>' + esc(nome) + '</b><small>' + esc(veic) + '</small></span>'
+      + (m.veiculo_placa ? '<span class="placa">' + esc(m.veiculo_placa) + '</span>' : '');
+    box.hidden = false;
+  }
+  /* rota do motorista até o embarque (aceita/chegou) ou até o destino (em andamento), com a posição real do motorista */
+  async function driverRoute(r){
+    const pos = r && r.motorista_posicao, alvo = r && (r.status === 'em_andamento' ? r.destino : r.origem);
+    if(!rmap || !pos || !alvo || ATIVAS.indexOf(r.status) < 0) return;
+    const now = Date.now();
+    if(lastRoute && lastRoute.status === r.status && now - lastRoute.at < ROTA_MS) return;
+    lastRoute = { status: r.status, at: now };
+    const seq = ++routeSeq2;
+    try{ const rt = await Routes.get([{ lat: pos.lat, lng: pos.lng }, { lat: alvo.lat, lng: alvo.lng }]); if(seq === routeSeq2 && req) rmap.setRoute(rt.coords); }
+    catch(e){ /* sem rota: o mapa continua com as posições */ }
+  }
+  function applyRide(r){
+    if(!req || !r || !r.id) return;
+    const prev = req.res && req.res.ride && req.res.ride.status;
+    req.res = Object.assign({}, req.res, { sent: true, ride: r });
+    const m = r.motorista || {}, nome = m.nome || 'Seu motorista';
+    const veic = [m.veiculo_modelo, m.veiculo_cor, m.veiculo_placa].filter(Boolean).join(' · ');
+    switch(r.status){
+      case 'procurando': break;
+      case 'aceita': setStatus(nome + ' está a caminho', veic ? veic : 'Acompanhe o motorista no mapa.'); break;
+      case 'motorista_chegou': setStatus('Seu motorista chegou', (veic ? veic + '. ' : '') + 'Vá até o ponto de embarque.'); break;
+      case 'em_andamento': setStatus('Viagem em andamento', 'Destino: ' + ((r.destino && r.destino.endereco) || '—')); break;
+      case 'finalizada': setStatus('Viagem concluída', 'Distância ' + kmT(r.distancia_m) + ' · duração ' + minT(r.duracao_s) + '. Obrigado por viajar com a 97 BLACK.'); break;
+      case 'cancelada_motorista': setStatus('O motorista cancelou a corrida', r.motivo_cancelamento || 'Você pode pedir de novo.'); break;
+      case 'cancelada_passageiro': setStatus('Corrida cancelada', ''); break;
+      case 'expirada': setStatus('Nenhum motorista aceitou', 'O pedido expirou. Você pode pedir de novo.'); break;
+    }
+    rq.dataset.status = r.status;
+    driverCard(r);
+    const pos = r.motorista_posicao;
+    window.RideRequest.setDrivers(pos && ATIVAS.indexOf(r.status) >= 0 ? [pos] : []);
+    if(ATIVAS.indexOf(r.status) >= 0) driverRoute(r);
+    if(prev !== r.status && r.status === 'em_andamento') lastRoute = null;
+    /* cancelar só antes de a viagem começar; no fim vira "Fechar" */
+    const cancel = $('rq-cancel'), lbl = cancel.lastChild;
+    cancel.hidden = r.status === 'em_andamento';
+    if(lbl && lbl.nodeType === 3) lbl.nodeValue = FINAIS.indexOf(r.status) >= 0 ? 'Fechar' : 'Cancelar Solicitação';
+    if(FINAIS.indexOf(r.status) >= 0) stopPoll();
+  }
+  async function pollOnce(){
+    const ride = req && req.res && req.res.ride;
+    if(!ride || !ride.id) return;
+    try{ const r = await S.rides.consult(ride.id); offline = false; if(req && req.res && req.res.ride && req.res.ride.id === r.id) applyRide(r); }
+    catch(e){ if(!offline){ offline = true; say('Sem conexão. Tentando atualizar a corrida…'); } }
+  }
+  function startPoll(){ stopPoll(); poll = setInterval(pollOnce, POLL_MS); }
+  function stopPoll(){ if(poll){ clearInterval(poll); poll = null; } }
+  window.RideTrack = { pollOnce, applyRide, POLL_MS, active: () => !!poll };
+
   function startSearch(payload, res){
     req = { payload, res, at: Date.now() };
     const ride = res && res.ride;
@@ -527,18 +592,33 @@
       + 'Aguarde, estamos encontrando um motorista próximo.' + prazo);
     searchUI(true);
     if(location.hash !== '#procurando') location.hash = '#procurando';
+    if(ride && ride.id){ lastRoute = null; applyRide(ride); if(FINAIS.indexOf(ride.status) < 0) startPoll(); }
   }
-  function endSearch(){
-    /* pedido real ainda procurando: cancela no servidor (cancelar_corrida); não bloqueia a volta para a tela */
+  function endSearch(explicit){
     const ride = req && req.res && req.res.ride;
-    if(ride && ride.id && ride.status === 'procurando') S.rides.cancel(ride.id, 'Cancelado pelo passageiro')
-      .catch(e => say('Não foi possível cancelar no servidor: ' + (e.message || 'erro')));
+    /* viagem em andamento: voltar do Android não sai da tela de corrida ativa */
+    if(ride && ride.status === 'em_andamento'){ if(location.hash !== '#procurando') location.hash = '#procurando'; searchUI(true); return; }
+    /* motorista a caminho ou no local: só sai cancelando de verdade, pelo botão (com confirmação) */
+    if(ride && (ride.status === 'aceita' || ride.status === 'motorista_chegou') && explicit !== true){
+      if(location.hash !== '#procurando') location.hash = '#procurando'; searchUI(true); return;
+    }
+    /* pedido real ainda procurando (ou corrida aceita com cancelamento confirmado): cancela no servidor */
+    if(ride && ride.id && (ride.status === 'procurando' || ride.status === 'aceita' || ride.status === 'motorista_chegou'))
+      S.rides.cancel(ride.id, 'Cancelado pelo passageiro').catch(e => say('Não foi possível cancelar no servidor: ' + (e.message || 'erro')));
+    stopPoll(); lastRoute = null; $('rq-driver').hidden = true; if(rmap) rmap.setRoute(null);
     req = null; window.RideRequest.setDrivers([]);
     searchUI(false);
     if(cur === 'corrida' && rmap) requestAnimationFrame(() => { rmap.invalidate(); paint(true); });   /* volta para a escolha de categoria */
   }
   /* cancelar segue o fluxo atual: volta para a tela da corrida, onde o pedido pode ser ajustado */
-  $('rq-cancel').addEventListener('click', () => { if(location.hash === '#procurando') history.back(); else endSearch(); });
+  $('rq-cancel').addEventListener('click', () => {
+    const ride = req && req.res && req.res.ride;
+    if(ride && (ride.status === 'aceita' || ride.status === 'motorista_chegou')){
+      if(!confirm('Cancelar a corrida? O motorista já está a caminho.')) return;
+      endSearch(true); if(location.hash === '#procurando') history.back(); return;
+    }
+    if(location.hash === '#procurando') history.back(); else endSearch();
+  });
   addEventListener('resize', () => { if(req && cur === 'corrida') frame(); });
   /* tema trocado: a rota é desenhada em canvas, então é redesenhada com a cor do tema */
   document.addEventListener('themechange', () => { if(rmap && trip && trip.status === 'ok') rmap.setRoute(trip.coords); });
@@ -567,5 +647,17 @@
     if(inApp()){ if(!Loc.wanted) Loc.start(); }
     else if(ev === 'signed_out' || ev === 'expired'){ Loc.stop(); Loc.wanted = false; Loc.status = 'idle'; }
   });
+  /* recupera a corrida ativa ao abrir o app (ou ao entrar na conta): volta direto para o acompanhamento */
+  async function recoverRide(){
+    if(req || !window.Auth || document.documentElement.dataset.auth !== 'in') return;
+    let r = null; try{ r = await S.rides.active(); }catch(e){ return; }
+    if(!r || r.papel !== 'passageiro' || req || ['procurando'].concat(ATIVAS).indexOf(r.status) < 0) return;
+    const pt = (x, nome) => ({ id: 'srv:' + nome, name: x.endereco || nome, address: '', lat: x.lat, lng: x.lng });
+    st.origin = pt(r.origem, 'Partida'); st.dest = pt(r.destino, 'Destino'); st.stop = null;
+    go('corrida');
+    startSearch({ origin: st.origin, destination: st.dest, stops: [] }, { sent: true, ride: r, existing: true });
+  }
+  if(window.Auth) Auth.onChange(ev => { if(ev === 'signed_in') recoverRide(); if(ev === 'signed_out' || ev === 'expired'){ if(req){ stopPoll(); req = null; searchUI(false); } } });
   route(); sync();
+  recoverRide();
 })();
