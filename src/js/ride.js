@@ -22,13 +22,13 @@
   const ic = (n, cls) => '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"' + (cls ? ' class="' + cls + '"' : '') + '>' + IC[n] + '</svg>';
   document.querySelectorAll('#scr-search [data-i],#scr-ride [data-i],#scr-pick [data-i]').forEach(el => el.insertAdjacentHTML('afterbegin', ic(el.dataset.i)));
 
-  const MOTO_SVG = '<svg viewBox="0 0 120 72" aria-hidden="true"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#8fc2ff"/><stop offset="1" stop-color="#1f6bff"/></linearGradient></defs>'
-    + '<ellipse cx="60" cy="67" rx="46" ry="3" fill="#2f8cff" opacity=".35"/>'
-    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="52" r="13" stroke="#cfe4ff" stroke-width="4"/><circle cx="96" cy="52" r="13" stroke="#cfe4ff" stroke-width="4"/>'
-    + '<circle cx="24" cy="52" r="4" stroke="#2f8cff" stroke-width="2"/><circle cx="96" cy="52" r="4" stroke="#2f8cff" stroke-width="2"/>'
-    + '<path d="M24 52L42 36h24l14 14M80 20l16 32M74 19h12" stroke="url(#mg)" stroke-width="4"/><path d="M42 50h24" stroke="#9fd0ff" stroke-width="3"/></g>'
-    + '<path d="M44 34c4-9 16-10 24-2l-4 7H46z" fill="#0b1a40" stroke="#2f8cff" stroke-width="2"/><path d="M26 33h20l-2 5H24z" fill="#cfe4ff"/>'
-    + '<path d="M84 24q7 2 7 9" fill="none" stroke="#bfe0ff" stroke-width="3" stroke-linecap="round"/></svg>';
+  const MOTO_SVG = '<svg viewBox="0 0 120 72" aria-hidden="true"><defs><linearGradient id="mg" x1="0" x2="1"><stop offset="0" stop-color="#ffe08a"/><stop offset="1" stop-color="#FFC400"/></linearGradient></defs>'
+    + '<ellipse cx="60" cy="67" rx="46" ry="3" fill="#FFC400" opacity=".35"/>'
+    + '<g fill="none" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="52" r="13" stroke="#fff3c4" stroke-width="4"/><circle cx="96" cy="52" r="13" stroke="#fff3c4" stroke-width="4"/>'
+    + '<circle cx="24" cy="52" r="4" stroke="#FFC400" stroke-width="2"/><circle cx="96" cy="52" r="4" stroke="#FFC400" stroke-width="2"/>'
+    + '<path d="M24 52L42 36h24l14 14M80 20l16 32M74 19h12" stroke="url(#mg)" stroke-width="4"/><path d="M42 50h24" stroke="#ffe08a" stroke-width="3"/></g>'
+    + '<path d="M44 34c4-9 16-10 24-2l-4 7H46z" fill="#1a1a1a" stroke="#FFC400" stroke-width="2"/><path d="M26 33h20l-2 5H24z" fill="#fff3c4"/>'
+    + '<path d="M84 24q7 2 7 9" fill="none" stroke="#fff3c4" stroke-width="3" stroke-linecap="round"/></svg>';
 
   /* ---------- estado ---------- */
   const store = {
@@ -495,7 +495,7 @@
   /* ---------- Procurando motorista (mesmo mapa da corrida: rmap) ----------
      Mostra só o que é real: origem/destino do pedido e o estado devolvido pelo serviço. Não inventa motoristas,
      posições, distâncias nem aceite. O backend atualiza a tela por window.RideRequest (ver abaixo). */
-  let req = null, driverLayer = null;
+  let req = null, driverLayer = null, tipText = '';
   const rq = $('rq'), rideScr = $('scr-ride');
   function tripCard(){
     const row = (cls, icon, title, p) => '<div class="rq-pt"><span class="ic">' + (icon || '<span class="' + cls + '"></span>') + '</span><div><b>' + esc(title) + '</b><small>'
@@ -540,7 +540,8 @@
     if(lastRoute && lastRoute.status === r.status && now - lastRoute.at < ROTA_MS) return;
     lastRoute = { status: r.status, at: now };
     const seq = ++routeSeq2;
-    try{ const rt = await Routes.get([{ lat: pos.lat, lng: pos.lng }, { lat: alvo.lat, lng: alvo.lng }]); if(seq === routeSeq2 && req) rmap.setRoute(rt.coords); }
+    try{ const rt = await Routes.get([{ lat: pos.lat, lng: pos.lng }, { lat: alvo.lat, lng: alvo.lng }]);
+         if(seq === routeSeq2 && req){ rmap.setRoute(rt.coords); $('rqa-eta').textContent = rt.min + ' min'; $('rqa-km').textContent = String(rt.km).replace('.', ',') + ' km'; } }
     catch(e){ /* sem rota: o mapa continua com as posições */ }
   }
   function applyRide(r){
@@ -560,7 +561,7 @@
       case 'expirada': setStatus('Nenhum motorista aceitou', 'O pedido expirou. Você pode pedir de novo.'); break;
     }
     rq.dataset.status = r.status;
-    driverCard(r);
+    driverCard(r); activeSheet(r);
     const pos = r.motorista_posicao;
     window.RideRequest.setDrivers(pos && ATIVAS.indexOf(r.status) >= 0 ? [pos] : []);
     if(ATIVAS.indexOf(r.status) >= 0) driverRoute(r);
@@ -568,9 +569,29 @@
     /* cancelar só antes de a viagem começar; no fim vira "Fechar" */
     const cancel = $('rq-cancel'), lbl = cancel.lastChild;
     cancel.hidden = r.status === 'em_andamento';
-    if(lbl && lbl.nodeType === 3) lbl.nodeValue = FINAIS.indexOf(r.status) >= 0 ? 'Fechar' : 'Cancelar Solicitação';
+    if(lbl && lbl.nodeType === 3) lbl.nodeValue = FINAIS.indexOf(r.status) >= 0 ? 'Fechar' : 'Cancelar solicitação';
     if(FINAIS.indexOf(r.status) >= 0) stopPoll();
   }
+  /* painel de corrida ativa (motorista a caminho / no local / em andamento); ETA vem da rota real (OSRM) */
+  function activeSheet(r){
+    const on = ATIVAS.indexOf(r.status) >= 0, box = $('rq-ativa');
+    rq.classList.toggle('ativa', on); box.hidden = !on;
+    if(!on) return;
+    const m = r.motorista || {}, nome = m.nome || 'Motorista', andamento = r.status === 'em_andamento';
+    $('rqa-titulo').textContent = andamento ? 'Corrida em andamento' : r.status === 'motorista_chegou' ? 'Motorista no local' : 'Motorista a caminho';
+    $('rqa-av').textContent = nome.charAt(0).toUpperCase();
+    $('rqa-nome').textContent = nome;
+    $('rqa-veic').textContent = [m.veiculo_modelo, m.veiculo_cor].filter(Boolean).join(' • ') || 'Veículo não informado';
+    $('rqa-placa').textContent = m.veiculo_placa || '';
+    $('rqa-eta-rot').textContent = andamento ? 'Chegada ao destino' : 'Chegada em';
+    $('rqa-de').textContent = andamento ? 'Você' : 'Motorista';
+    $('rqa-para').textContent = andamento ? 'Destino' : 'Embarque';
+    if(r.status === 'motorista_chegou'){ $('rqa-eta').textContent = 'Chegou'; $('rqa-km').textContent = ''; }
+    else if(!r.motorista_posicao){ $('rqa-eta').textContent = '—'; $('rqa-km').textContent = 'aguardando posição'; }
+    if(window.RideRequest.tip) window.RideRequest.tip(andamento ? 'Em viagem' : r.status === 'motorista_chegou' ? 'Chegou' : 'Motorista a caminho');
+  }
+  $('rqa-alca').addEventListener('click', () => { const b = $('rq-ativa'), ab = b.dataset.aberto !== '1'; b.dataset.aberto = ab ? '1' : '0'; $('rqa-alca').setAttribute('aria-expanded', ab ? 'true' : 'false'); });
+
   async function pollOnce(){
     const ride = req && req.res && req.res.ride;
     if(!ride || !ride.id) return;
@@ -605,7 +626,7 @@
     /* pedido real ainda procurando (ou corrida aceita com cancelamento confirmado): cancela no servidor */
     if(ride && ride.id && (ride.status === 'procurando' || ride.status === 'aceita' || ride.status === 'motorista_chegou'))
       S.rides.cancel(ride.id, 'Cancelado pelo passageiro').catch(e => say('Não foi possível cancelar no servidor: ' + (e.message || 'erro')));
-    stopPoll(); lastRoute = null; $('rq-driver').hidden = true; if(rmap) rmap.setRoute(null);
+    stopPoll(); lastRoute = null; $('rq-driver').hidden = true; $('rq-ativa').hidden = true; rq.classList.remove('ativa'); if(rmap) rmap.setRoute(null);
     req = null; window.RideRequest.setDrivers([]);
     searchUI(false);
     if(cur === 'corrida' && rmap) requestAnimationFrame(() => { rmap.invalidate(); paint(true); });   /* volta para a escolha de categoria */
@@ -633,8 +654,11 @@
       const ok = list.filter(d => d && isFinite(d.lat) && isFinite(d.lng) && Math.abs(d.lat) <= 90 && Math.abs(d.lng) <= 180);
       const icon = L.divIcon({ className: 'mk mk-car', html: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 16V11l2-5h10l2 5v5M3 16h18M7 16v2M17 16v2"/></svg>', iconSize: [30, 30], iconAnchor: [15, 15] });
       driverLayer = L.layerGroup(ok.map(d => L.marker([+d.lat, +d.lng], { icon, interactive: false, keyboard: false }))).addTo(rmap.map);
+      if(tipText && ok.length) driverLayer.getLayers()[0].bindTooltip(tipText, { permanent: true, direction: 'right', offset: [16, 0], className: 'mk-car-tip' });
       return ok.length;
-    }
+    },
+    /* rótulo ao lado do carro no mapa (ex.: "Motorista a caminho") */
+    tip(t){ tipText = t || ''; const l = driverLayer && driverLayer.getLayers()[0]; if(l){ l.unbindTooltip(); if(tipText) l.bindTooltip(tipText, { permanent: true, direction: 'right', offset: [16, 0], className: 'mk-car-tip' }); } }
   };
 
   /* ---------- inicialização ---------- */

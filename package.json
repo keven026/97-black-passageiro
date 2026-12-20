@@ -6,7 +6,8 @@
     "start": "npm run build && npx serve www -l 3000",
     "build": "node scripts/build.js",
     "android:add": "npx cap add android",
-    "android:sync": "npm run build && npx cap sync android"
+    "android:sync": "npm run build && npx cap sync android",
+    "test": "node scripts/verificar-tema.js"
   },
   "dependencies": {
     "@capacitor/android": "^6.1.0",

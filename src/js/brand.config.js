@@ -13,7 +13,7 @@ window.BRAND = {
   city: "Teixeira de Freitas - BA",
   recents: ["CTO - Centro de Tratamento Ortopédico", "Estação Chicken"],
   colors: {
-    bg: "#000000", surface: "#060912", surface2: "#0a1020", line: "#1c3a8a",
-    text: "#f4f7ff", muted: "#9aa6c8", accent: "#1f6bff", accentGlow: "#2f8cff"
+    bg: "#000000", surface: "#0b0b0b", surface2: "#121212", line: "#2a2a2a",
+    text: "#ffffff", muted: "#a3a3a3", accent: "#FFC400", accentGlow: "#FFC400"
   }
 };

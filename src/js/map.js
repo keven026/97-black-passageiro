@@ -10,7 +10,7 @@
     me:     () => ico('mk-me', '<i></i>', [26, 26], [13, 13]),
     origin: () => ico('mk-o', '', [22, 22], [11, 11]),
     stop:   () => ico('mk-s', '', [18, 18], [9, 9]),
-    dest:   () => ico('mk-d', '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><circle cx="4" cy="36" r="6" fill="#2f8cff" opacity=".35"/><path d="M4 36V4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="5.500" y="4" width="20" height="14" fill="#fff"/><path d="M5.500 4h7v7h-7zM19.500 4h6v7h-6zM12.500 11h7v7h-7z" fill="#000"/></svg>', [28, 40], [4, 36]),
+    dest:   () => ico('mk-d', '<svg viewBox="0 0 28 40" width="28" height="40" aria-hidden="true"><circle cx="4" cy="36" r="6" fill="#FFC400" opacity=".35"/><path d="M4 36V4" stroke="#fff" stroke-width="3" stroke-linecap="round"/><rect x="5.500" y="4" width="20" height="14" fill="#fff"/><path d="M5.500 4h7v7h-7zM19.500 4h6v7h-6zM12.500 11h7v7h-7z" fill="#000"/></svg>', [28, 40], [4, 36]),
     pin:    () => ico('mk-pin', '', [1, 1], [0, 0])
   };
 
@@ -35,14 +35,14 @@
       setMe(p){
         put('me', p);
         if(lay.acc){ map.removeLayer(lay.acc); lay.acc = null; }
-        if(p && p.acc && p.acc < 800) lay.acc = L.circle([p.lat, p.lng], { radius: p.acc, color: '#2f8cff', weight: 1, opacity: .5, fillColor: '#2f8cff', fillOpacity: .1, interactive: false }).addTo(map);
+        if(p && p.acc && p.acc < 800) lay.acc = L.circle([p.lat, p.lng], { radius: p.acc, color: '#FFC400', weight: 1, opacity: .5, fillColor: '#FFC400', fillOpacity: .1, interactive: false }).addTo(map);
       },
       setMarkers(m){ put('origin', m.origin); put('stop', m.stop); put('dest', m.dest); },
       /* coords: [[lat,lng],...] vindas do OSRM. Sem rota real, nada é desenhado. */
       setRoute(coords){
         ['glow', 'route'].forEach(k => { if(lay[k]){ map.removeLayer(lay[k]); lay[k] = null; } });
         if(!coords || coords.length < 2) return;
-        lay.glow = L.polyline(coords, { color: '#2f8cff', weight: 11, opacity: .35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
+        lay.glow = L.polyline(coords, { color: '#FFC400', weight: 11, opacity: .35, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);
         /* cor da linha: --route-color do tema (tema claro); sem a variável, branco como antes */
         const rc = (getComputedStyle(document.documentElement).getPropertyValue('--route-color') || '').trim() || '#ffffff';
         lay.route = L.polyline(coords, { color: rc, weight: 5, opacity: .98, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(map);

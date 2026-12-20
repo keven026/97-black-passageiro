@@ -16,7 +16,7 @@
   /* Mapa escuro desenhado em SVG (trocar por MapLibre/OSM numa etapa futura) */
   const map = $('map'), svg = $('mapsvg'), me = $('me'), pin = $('destpin');
   const cars = [[.34,.3,-80],[.21,.52,0],[.8,.42,35]];
-  const carSvg = '<svg viewBox="0 0 20 40"><rect x="2" y="1" width="16" height="38" rx="7" fill="#0b1330" stroke="#a9c4f0" stroke-width="1.6"/><rect x="5" y="9" width="10" height="9" rx="2" fill="#2f8cff"/><rect x="5" y="25" width="10" height="6" rx="2" fill="#1b3a80"/></svg>';
+  const carSvg = '<svg viewBox="0 0 20 40"><rect x="2" y="1" width="16" height="38" rx="7" fill="#141414" stroke="#d9d9d9" stroke-width="1.6"/><rect x="5" y="9" width="10" height="9" rx="2" fill="#FFC400"/><rect x="5" y="25" width="10" height="6" rx="2" fill="#5c4700"/></svg>';
   $('cars').innerHTML = cars.map(c => '<div class="veh" data-x="' + c[0] + '" data-y="' + c[1] + '" style="transform:rotate(' + c[2] + 'deg)">' + carSvg + '</div>').join('');
   let dest = null, w, h, ox, oy, seed = 7;
   const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;

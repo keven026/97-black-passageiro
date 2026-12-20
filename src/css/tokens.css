@@ -1,6 +1,6 @@
 :root{
-  --bg:#000; --surface:#060912; --surface2:#0a1020; --line:#1c3a8a;
-  --text:#f4f7ff; --muted:#9aa6c8; --accent:#1f6bff; --accent-glow:#2f8cff;
+  --bg:#000; --surface:#0b0b0b; --surface2:#121212; --line:#2a2a2a;
+  --text:#ffffff; --muted:#a3a3a3; --accent:#FFC400; --accent-glow:#FFC400;
   --font:"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
   color-scheme:dark;
 }

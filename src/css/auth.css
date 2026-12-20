@@ -53,6 +53,6 @@ html[data-auth="out"] .auth{display:flex}
 @media (max-height:640px){.au-head{min-height:3.4rem;margin-bottom:.5rem}.au-brand .mark .n{font-size:1.8rem}.au-brand .mark .b{font-size:1.35rem}.au-card{gap:.6rem;padding:.9rem}.au-f input{height:2.9rem}}
 /* tema claro */
 [data-theme="light"] .au-card{box-shadow:0 .35rem 1.3rem rgba(15,23,42,.1)}
-[data-theme="light"] .au-f input{background:#f8fafd}
+[data-theme="light"] .au-f input{background:#fbfbfb}
 [data-theme="light"] .au-fe{color:#c62828}
 [data-theme="light"] .au-err{color:#8e1b1b;background:#fdecec;border-color:#f3b0b2}

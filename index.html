@@ -139,6 +139,21 @@
         <div class="rq-tx"><b id="rq-title">Procurando motorista...</b><p id="rq-sub"></p></div>
       </div>
       <div class="rq-driver" id="rq-driver" hidden></div>
+      <div class="rqa" id="rq-ativa" data-aberto="1" hidden>
+        <button class="rqa-top" id="rqa-alca" type="button" aria-expanded="true" aria-label="Recolher ou abrir os detalhes da corrida">
+          <span class="rqa-ic"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M9 14l4.2-8.4A4 4 0 0 1 16.8 3.4h14.4a4 4 0 0 1 3.6 2.2L39 14h2.5A3.5 3.5 0 0 1 45 17.5V25a2 2 0 0 1-2 2h-3a4.5 4.5 0 0 1-9 0H17a4.5 4.5 0 0 1-9 0H5a2 2 0 0 1-2-2v-7.5A3.5 3.5 0 0 1 6.5 14z"/><path class="v" d="M14 14l3-6.2h14l3 6.2z"/></svg></span><b id="rqa-titulo">Motorista a caminho</b>
+          <svg class="rqa-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg></button>
+        <div class="rqa-corpo">
+          <div class="rqa-mot">
+            <span class="rqa-av" id="rqa-av" aria-hidden="true"></span>
+            <div class="rqa-dados"><b id="rqa-nome"></b><small id="rqa-veic"></small><span class="rqa-placa" id="rqa-placa"></span></div>
+            <div class="rqa-eta"><small id="rqa-eta-rot">Chegada em</small><b id="rqa-eta">—</b><small id="rqa-km"></small></div>
+          </div>
+          <div class="rqa-linha"><span class="rqa-p"><i class="rqa-ic"><svg viewBox="0 0 48 32" aria-hidden="true"><path d="M9 14l4.2-8.4A4 4 0 0 1 16.8 3.4h14.4a4 4 0 0 1 3.6 2.2L39 14h2.5A3.5 3.5 0 0 1 45 17.5V25a2 2 0 0 1-2 2h-3a4.5 4.5 0 0 1-9 0H17a4.5 4.5 0 0 1-9 0H5a2 2 0 0 1-2-2v-7.5A3.5 3.5 0 0 1 6.5 14z"/><path class="v" d="M14 14l3-6.2h14l3 6.2z"/></svg></i><em id="rqa-de">Motorista</em></span>
+            <span class="rqa-tr" aria-hidden="true"></span><span class="rqa-p"><i class="rqa-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s7-6.6 7-12a7 7 0 1 0-14 0c0 5.4 7 12 7 12z"/><circle class="v" cx="12" cy="10" r="2.6"/></svg></i><em id="rqa-para">Embarque</em></span></div>
+          <p class="rqa-rt"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="2"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8"/></svg>Acompanhe a corrida em tempo real</p>
+        </div>
+      </div>
       <div class="rq-trip" id="rq-trip"></div>
       <button class="rq-cancel" id="rq-cancel"><span class="rq-x" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></span>Cancelar Solicitação</button>
     </div>

@@ -25,7 +25,7 @@
 .rq-radar i{position:absolute;inset:-2px;border-radius:50%;border:2px solid var(--accent);opacity:0;animation:rq-ping 2.4s ease-out infinite}
 .rq-radar i+i{animation-delay:1.2s}
 @keyframes rq-ping{0%{transform:scale(.7);opacity:.7}100%{transform:scale(1.35);opacity:0}}
-.rq-car{width:2.7rem;height:2.7rem;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#fff;box-shadow:0 0 .8rem color-mix(in srgb,var(--accent) 60%,transparent)}
+.rq-car{width:2.7rem;height:2.7rem;display:grid;place-items:center;border-radius:50%;background:var(--accent);color:#000;box-shadow:0 0 .8rem color-mix(in srgb,var(--accent) 60%,transparent)}
 .rq-car svg{width:1.6rem;height:1.6rem}
 .rq-tx{flex:1;min-width:0;padding-left:.9rem;border-left:3px solid var(--accent)}
 .rq-tx b{display:block;font-size:1.15rem;font-weight:900;color:var(--text)}
@@ -50,10 +50,10 @@
 
 /* botão cancelar */
 .rq-cancel{display:flex;align-items:center;justify-content:center;gap:.9rem;width:100%;min-height:3.6rem;margin-top:.7rem;border-radius:1.8rem;
-  font-size:1.1rem;font-weight:800;color:#fff;background:linear-gradient(#0f2f86,#071a52);border:1.5px solid var(--accent);
+  font-size:1.1rem;font-weight:800;color:#fff;background:linear-gradient(#1f1f1f,#0b0b0b);border:1.5px solid var(--accent);
   box-shadow:0 .35rem 1.1rem rgba(7,26,82,.45)}
 .rq-cancel:active{transform:scale(.98)}
-.rq-x{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:#fff;color:#071a52}
+.rq-x{width:2.2rem;height:2.2rem;border-radius:50%;display:grid;place-items:center;background:#fff;color:#0b0b0b}
 .rq-x svg{width:1.2rem;height:1.2rem}
 
 /* posição do passageiro pulsa enquanto procura (marcador de origem do mapa existente) */
@@ -72,11 +72,40 @@
 }
 @media (prefers-reduced-motion:reduce){.rq-radar i,#scr-ride.searching .mk-o{animation:none}}
 [data-theme="light"] .rq-status,[data-theme="light"] .rq-trip{box-shadow:0 .3rem 1.1rem rgba(15,23,42,.1)}
-[data-theme="light"] .rq-cancel{background:linear-gradient(#123a9e,#0b2468);box-shadow:0 .3rem .9rem rgba(11,36,104,.3)}
+[data-theme="light"] .rq-cancel{background:linear-gradient(#262626,#141414);box-shadow:0 .3rem .9rem rgba(11,36,104,.3)}
 
 /* corrida ativa: cartão do motorista e do veículo (dados vindos de consultar_corrida) */
 .rq-driver{pointer-events:auto;margin-top:.6rem;padding:.7rem 1rem;border-radius:1.4rem;background:var(--surface2);border:1px solid var(--line);display:flex;gap:.8rem;align-items:center}
-.rq-driver .av{flex:none;width:2.8rem;height:2.8rem;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;font-weight:800}
-.rq-driver b{display:block;font-size:1rem}.rq-driver small{display:block;color:var(--muted,#9fb0d0);font-size:.82rem}
+.rq-driver .av{flex:none;width:2.8rem;height:2.8rem;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#000;font-weight:800}
+.rq-driver b{display:block;font-size:1rem}.rq-driver small{display:block;color:var(--muted,#b8b8b8);font-size:.82rem}
 .rq-driver .placa{margin-left:auto;padding:.25rem .55rem;border-radius:.5rem;background:#fff;color:#000;font-weight:800;letter-spacing:.06em;font-size:.85rem}
 .rq-cancel[hidden],.rq-driver[hidden]{display:none!important}
+
+/* corrida ativa (motorista a caminho / corrida em andamento): painel inferior preto e amarelo */
+.rq.ativa .rq-status,.rq.ativa .rq-trip,.rq.ativa .rq-driver{display:none}
+.rq.ativa{background:linear-gradient(var(--bg) 0,color-mix(in srgb,var(--bg) 70%,transparent) 6rem,transparent 10rem)}
+.rqa[hidden]{display:none}
+.rqa{margin-top:auto;border-radius:1.6rem;background:#0d0d0d;border:1px solid #262626;box-shadow:0 -.3rem 1.6rem rgba(0,0,0,.55);overflow:hidden}
+.rqa-top{display:flex;align-items:center;gap:.9rem;width:100%;padding:1rem 1.2rem;background:transparent;border:0;color:#fff;text-align:left;font:inherit}
+.rqa-top b{flex:1;font-size:1.25rem;font-weight:800}
+.rqa-ic svg{width:2.4rem;height:1.7rem;display:block;fill:#FFC400}.rqa-ic .v{fill:#0d0d0d}
+.rqa-chev{width:1.8rem;height:1.8rem;fill:none;stroke:#FFC400;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+.rqa[data-aberto="0"] .rqa-corpo{display:none}.rqa[data-aberto="0"] .rqa-chev{transform:rotate(180deg)}
+.rqa-corpo{border-top:1px solid #262626;padding:1rem 1.2rem 1.1rem}
+.rqa-mot{display:grid;grid-template-columns:auto 1fr auto;gap:1rem;align-items:center}
+.rqa-av{width:4.4rem;height:4.4rem;border-radius:50%;display:grid;place-items:center;background:#1c1c1c;border:2px solid #FFC400;color:#FFC400;font-size:1.7rem;font-weight:800}
+.rqa-dados{display:flex;flex-direction:column;gap:.25rem;min-width:0}
+.rqa-dados b{font-size:1.25rem;color:#fff}.rqa-dados small{font-size:.92rem;color:#d4d4d4}
+.rqa-placa{align-self:flex-start;padding:.15rem .5rem;border-radius:.4rem;background:#cfcfcf;color:#000;font-weight:800;font-size:.9rem;letter-spacing:.05em}
+.rqa-placa:empty{display:none}
+.rqa-eta{display:flex;flex-direction:column;align-items:flex-start;padding-left:1rem;border-left:1px solid #333}
+.rqa-eta small{font-size:.88rem;color:#d4d4d4}.rqa-eta b{font-size:1.9rem;font-weight:900;color:#FFC400;line-height:1.15}
+.rqa-linha{display:flex;align-items:center;gap:.4rem;margin:1.2rem 0 .9rem}
+.rqa-p{display:flex;flex-direction:column;align-items:center;gap:.3rem}.rqa-p em{font-style:normal;font-weight:800;color:#fff;font-size:.95rem}
+.rqa-p .rqa-ic svg{width:2.2rem;height:1.6rem}.rqa-p:last-child .rqa-ic svg{width:1.8rem;height:1.8rem}
+.rqa-tr{flex:1;height:0;border-top:4px dashed #FFC400;margin-bottom:1.4rem}
+.rqa-rt{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:.8rem;border-radius:1rem;background:#1a1a1a;color:#bdbdbd;font-size:.95rem}
+.rqa-rt svg{width:1.3rem;height:1.3rem;fill:none;stroke:#bdbdbd;stroke-width:1.8;stroke-linecap:round}
+.rq.ativa .rq-cancel{margin-top:.6rem}
+.mk-car-tip{background:#0d0d0d!important;color:#fff!important;border:0!important;border-radius:.7rem!important;padding:.35rem .7rem!important;font-weight:700;font-size:.85rem;box-shadow:0 .2rem .6rem rgba(0,0,0,.5)!important}
+.mk-car-tip::before{display:none}

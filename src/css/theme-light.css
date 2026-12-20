@@ -1,67 +1,67 @@
 /* Tema claro — só se aplica com <html data-theme="light"> (ver src/js/theme.js).
    O tema escuro (padrão) continua definido em tokens.css, main.css, ride.css e map.css, sem alterações.
-   Contraste (WCAG): texto #0f172a 17,9:1; secundário #5b6782 5,7:1; azul de texto/ícone #1a5fe6 5,5:1 sobre branco. */
+   Contraste (WCAG): texto #111111 17,9:1; secundário #5f5f5f 5,7:1; azul de texto/ícone #9a6f00 5,5:1 sobre branco. */
 /* app.js aplica as cores de brand.config.js como estilo inline no <html>; por isso as variáveis do tema claro
    usam !important (vencem o inline sem !important). No tema escuro nada muda. */
 html[data-theme="light"]{
-  --bg:#f5f7fb !important; --surface:#ffffff !important; --surface2:#ffffff !important; --line:#d5deef !important;
-  --text:#0f172a !important; --muted:#5b6782 !important; --accent:#1f6bff !important; --accent-glow:#1a5fe6 !important;
-  --card:#ffffff; --soft:#eef3fc; --shadow:0 .2rem .9rem rgba(15,23,42,.08); --route-color:#1a5fe6;
+  --bg:#f8f8f8 !important; --surface:#ffffff !important; --surface2:#ffffff !important; --line:#e2e2e2 !important;
+  --text:#111111 !important; --muted:#5f5f5f !important; --accent:#b8860b !important; --accent-glow:#9a6f00 !important;
+  --card:#ffffff; --soft:#f5f5f5; --shadow:0 .2rem .9rem rgba(15,23,42,.08); --route-color:#9a6f00;
   color-scheme:light;
 }
 
 /* ---------- Tela inicial ---------- */
 [data-theme="light"] .app{background:var(--bg)}
-[data-theme="light"] .head{background:radial-gradient(70% 120% at 0 0,rgba(31,107,255,.14),transparent 70%)}
-[data-theme="light"] .avatar{background:radial-gradient(#ffffff,#e4edff);box-shadow:0 0 .6rem rgba(31,107,255,.25);color:var(--accent-glow)}
-[data-theme="light"] .online{box-shadow:0 0 .3rem rgba(31,107,255,.5)}
-[data-theme="light"] .mark .n{background:linear-gradient(#1e293b,#475569 55%,#0f172a);-webkit-background-clip:text;background-clip:text}
-[data-theme="light"] .mark .b{filter:drop-shadow(0 0 .25rem rgba(31,107,255,.3))}
+[data-theme="light"] .head{background:radial-gradient(70% 120% at 0 0,rgba(255,196,0,.14),transparent 70%)}
+[data-theme="light"] .avatar{background:radial-gradient(#ffffff,#f2f2f2);box-shadow:0 0 .6rem rgba(255,196,0,.25);color:var(--accent-glow)}
+[data-theme="light"] .online{box-shadow:0 0 .3rem rgba(255,196,0,.5)}
+[data-theme="light"] .mark .n{background:linear-gradient(#2c2c2c,#475569 55%,#111111);-webkit-background-clip:text;background-clip:text}
+[data-theme="light"] .mark .b{filter:drop-shadow(0 0 .25rem rgba(255,196,0,.3))}
 [data-theme="light"] .swoosh{filter:none}
-[data-theme="light"] .map{background:radial-gradient(circle at 50% 57%,#e6eefc,#d6e2f7 70%);box-shadow:0 -.1rem .8rem rgba(31,107,255,.2)}
+[data-theme="light"] .map{background:radial-gradient(circle at 50% 57%,#f4f4f4,#e6e6e6 70%);box-shadow:0 -.1rem .8rem rgba(255,196,0,.2)}
 [data-theme="light"] .locate{background:#fff;color:var(--accent-glow);box-shadow:var(--shadow)}
-[data-theme="light"] .coupon,[data-theme="light"] .cup,[data-theme="light"] .cta{background:linear-gradient(#1f6bff,#0a4de0);box-shadow:0 .25rem .9rem rgba(31,107,255,.35);color:#fff}
+[data-theme="light"] .coupon,[data-theme="light"] .cup,[data-theme="light"] .cta{background:linear-gradient(#FFC400,#e0a800);box-shadow:0 .25rem .9rem rgba(184,134,11,.35);color:#000}
 [data-theme="light"] .search{background:#fff;color:var(--text);border:1px solid var(--line);box-shadow:var(--shadow)}
 [data-theme="light"] .search input,[data-theme="light"] .search input::placeholder{color:var(--text)}
 [data-theme="light"] .recents{background:#fff;border-color:var(--line)}
 [data-theme="light"] .recents button+button{border-top-color:var(--line)}
 /* banner promocional: a foto do sedã é escura, então o cartão continua escuro nos dois temas */
-[data-theme="light"] .banner{color:#f4f7ff;box-shadow:0 .3rem 1rem rgba(15,23,42,.18)}
-[data-theme="light"] .banner .mark .n{background:linear-gradient(#fff,#8d97ab 55%,#e9edf6);-webkit-background-clip:text;background-clip:text}
+[data-theme="light"] .banner{color:#ffffff;box-shadow:0 .3rem 1rem rgba(15,23,42,.18)}
+[data-theme="light"] .banner .mark .n{background:linear-gradient(#fff,#8d97ab 55%,#f0f0f0);-webkit-background-clip:text;background-clip:text}
 [data-theme="light"] .adv button{background:#fff;border-color:var(--line);box-shadow:var(--shadow)}
 [data-theme="light"] .adv svg{filter:none}
 [data-theme="light"] .nav{background:#fff;border-color:var(--line);box-shadow:0 .3rem 1.2rem rgba(15,23,42,.12)}
 [data-theme="light"] .nav .on::after{box-shadow:none}
-[data-theme="light"] .toast{background:#0f172a;color:#fff;border-color:#0f172a}
+[data-theme="light"] .toast{background:#111111;color:#fff;border-color:#111111}
 
 /* ---------- Botão de tema (nos dois temas): canto superior direito do mapa da tela inicial ---------- */
-.theme-btn{position:absolute;z-index:3;top:.7rem;right:.7rem;width:2.6rem;height:2.6rem;display:grid;place-items:center;border-radius:50%;color:var(--accent-glow);border:2px solid var(--line);background:#050a18}
+.theme-btn{position:absolute;z-index:3;top:.7rem;right:.7rem;width:2.6rem;height:2.6rem;display:grid;place-items:center;border-radius:50%;color:var(--accent-glow);border:2px solid var(--line);background:#0a0a0a}
 .theme-btn svg{width:1.35rem;height:1.35rem}
 [data-theme="light"] .theme-btn{background:#fff;box-shadow:var(--shadow)}
 
 /* ---------- Mapa (Leaflet) ---------- */
-[data-theme="light"] .leaflet-container{background:#e9eef7}
+[data-theme="light"] .leaflet-container{background:#f0f0f0}
 [data-theme="light"] .leaflet-tile-pane{filter:saturate(.9) contrast(.98)}
-[data-theme="light"] .leaflet-control-attribution{background:rgba(255,255,255,.88)!important;color:#4a5672!important}
-[data-theme="light"] .leaflet-control-attribution a{color:#1a5fe6!important}
+[data-theme="light"] .leaflet-control-attribution{background:rgba(255,255,255,.88)!important;color:#4a4a4a!important}
+[data-theme="light"] .leaflet-control-attribution a{color:#9a6f00!important}
 [data-theme="light"] .map-note{background:rgba(255,255,255,.95);border-color:var(--line);color:var(--text);box-shadow:var(--shadow)}
 [data-theme="light"] .mk-d svg,[data-theme="light"] .mk-s,[data-theme="light"] .mk-o{filter:drop-shadow(0 1px 2px rgba(15,23,42,.35))}
 
 /* ---------- Pesquisa de destino ---------- */
 [data-theme="light"] .scr{background:var(--bg)}
-[data-theme="light"] #scr-search{background:radial-gradient(80% 30% at 0 0,rgba(31,107,255,.12),transparent 70%),var(--bg)}
+[data-theme="light"] #scr-search{background:radial-gradient(80% 30% at 0 0,rgba(255,196,0,.12),transparent 70%),var(--bg)}
 [data-theme="light"] .fld{border-color:var(--line);box-shadow:var(--shadow)}
-[data-theme="light"] .fld.act{border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,107,255,.15)}
-[data-theme="light"] .fld .sq{background:#0f172a}
+[data-theme="light"] .fld.act{border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,196,0,.15)}
+[data-theme="light"] .fld .sq{background:#111111}
 [data-theme="light"] .fld .dot{border-color:#fff;box-shadow:0 0 0 1px var(--accent)}
 [data-theme="light"] .plus{box-shadow:var(--shadow)}
 [data-theme="light"] .shorts{border-bottom-color:var(--line)}
 [data-theme="light"] .shorts button+button{border-left-color:var(--line)}
-[data-theme="light"] .it:active,[data-theme="light"] .it:focus-visible{background:#eaf1ff}
+[data-theme="light"] .it:active,[data-theme="light"] .it:focus-visible{background:#fff8e1}
 [data-theme="light"] .it .ico{background:var(--soft);color:var(--text)}
-[data-theme="light"] .it.cu .ico,[data-theme="light"] .it.act .ico{background:#e1ebff;color:var(--accent-glow)}
-[data-theme="light"] .sx-gps,[data-theme="light"] .sx-mode,[data-theme="light"] .warn{background:#eaf1ff;border-color:#b9cdf5}
-[data-theme="light"] .sx-st .spin{border-color:#c9d6f2;border-top-color:var(--accent-glow)}
+[data-theme="light"] .it.cu .ico,[data-theme="light"] .it.act .ico{background:#f0f0f0;color:var(--accent-glow)}
+[data-theme="light"] .sx-gps,[data-theme="light"] .sx-mode,[data-theme="light"] .warn{background:#fff8e1;border-color:#d7d7d7}
+[data-theme="light"] .sx-st .spin{border-color:#dedede;border-top-color:var(--accent-glow)}
 [data-theme="light"] .sx-top .rbtn{box-shadow:var(--shadow)}
 
 /* ---------- Marcar no mapa ---------- */
@@ -72,23 +72,23 @@ html[data-theme="light"]{
 
 /* ---------- Corrida: mapa, categorias, pagamento ---------- */
 [data-theme="light"] #scr-ride{background:var(--bg)}
-[data-theme="light"] .rd-map{background:radial-gradient(circle at 50% 55%,#e6eefc,#d6e2f7 75%)}
-[data-theme="light"] .rd-map .rt{stroke:#1a5fe6;filter:none}
+[data-theme="light"] .rd-map{background:radial-gradient(circle at 50% 55%,#f4f4f4,#e6e6e6 75%)}
+[data-theme="light"] .rd-map .rt{stroke:#9a6f00;filter:none}
 [data-theme="light"] .rd-chip{background:#fff;border-color:var(--accent);box-shadow:var(--shadow)}
 [data-theme="light"] .rd-top{background:rgba(255,255,255,.96);box-shadow:0 .3rem 1rem rgba(15,23,42,.12)}
-[data-theme="light"] .rd-route .s{background:#0f172a}
+[data-theme="light"] .rd-route .s{background:#111111}
 [data-theme="light"] .rd-route .fl{color:var(--text)}
 [data-theme="light"] .rd-route .d{border-color:#fff;box-shadow:0 0 0 1px var(--accent)}
 [data-theme="light"] .rd-sheet{background:#fff;border-top-color:var(--accent);box-shadow:0 -.2rem 1.2rem rgba(15,23,42,.12)}
 [data-theme="light"] .cat{background:#fff;border-color:var(--line)}
-[data-theme="light"] .cat.sel{background:#eaf1ff;border-color:var(--accent);box-shadow:0 0 0 3px rgba(31,107,255,.12)}
-[data-theme="light"] .cat.sel .cx small{color:#4a5672}
+[data-theme="light"] .cat.sel{background:#fff8e1;border-color:var(--accent);box-shadow:0 0 0 3px rgba(255,196,0,.12)}
+[data-theme="light"] .cat.sel .cx small{color:#4a4a4a}
 /* miniaturas das categorias são fotos/desenhos escuros: mantêm o fundo escuro */
-[data-theme="light"] .rad{border-color:#a9b6d3}
+[data-theme="light"] .rad{border-color:#bebebe}
 [data-theme="light"] .cat.sel .rad,[data-theme="light"] .po.sel .rad{border-color:var(--accent);box-shadow:none}
 [data-theme="light"] .rad svg{color:#fff}
 [data-theme="light"] .rd-foot{border-top-color:var(--line)}
-[data-theme="light"] .sum{background:#f3f6fc;border-color:var(--line)}
+[data-theme="light"] .sum{background:#f8f8f8;border-color:var(--line)}
 [data-theme="light"] .sum .tot b{color:var(--text)}
 [data-theme="light"] .sheet-back{background:rgba(15,23,42,.45)}
 [data-theme="light"] .sheet{background:#fff;border-top-color:var(--accent)}
